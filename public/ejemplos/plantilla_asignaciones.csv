@@ -1,0 +1,4 @@
+dni_cliente,nombre_completo,telefono,cartera_codigo,asesor_codigo,deuda_total,direccion
+47829104,Carlos Enrique Quispe,987654321,CART-CONS-A,ASE-001,3450.00,Av. Brasil 1420 Jesus Maria
+71928340,Mariela Rosa Flores,971234567,CART-PERS-B,ASE-005,6200.00,Av. Benavides 450 Miraflores
+10829374,Jorge Alberto Ramos,954321987,CART-PYME-C,ASE-008,12500.00,Av. Arequipa 2200 Lince

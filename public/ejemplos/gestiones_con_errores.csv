@@ -1,0 +1,6 @@
+dni_cliente,asesor_codigo,tipo_contacto,tipificacion,fecha_hora,observaciones
+47829104,ASE-001,CD,Compromiso de Pago,2026-11-02 09:30,Titular confirma pago
+9999,ASE-001,CD,Compromiso de Pago,2026-11-02 09:35,DNI demasiado corto
+71928340,ASE-001,TIPO_DESCONOCIDO,Titular no disponible,2026-11-02 09:40,Tipo contacto invalido
+10829374,ASE-008,NC,,2026-11-02 10:00,Falta tipificacion
+82910293,ASE-001,CD,Acuerdo,FECHA_INVALIDA,Fecha con formato erroneo
