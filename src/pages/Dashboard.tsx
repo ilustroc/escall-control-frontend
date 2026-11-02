@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFilters } from '../context/FilterContext';
 import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
 import { calculateMetrics, formatPEN, formatPercent } from '../services/metrics';
+import { isApiEnabled, dashboardApi, DashboardApiResponse } from '../services/api';
 import { FilterBar } from '../components/ui/FilterBar';
 import { KpiCard } from '../components/ui/KpiCard';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
@@ -64,11 +65,60 @@ export const Dashboard: React.FC = () => {
     return null;
   }, [isAsesor, currentUser?.advisorId, advisors]);
 
-  const metrics = useMemo(() => {
-    return calculateMetrics(customers, interactions, promises, payments, effectiveFilters);
-  }, [customers, interactions, promises, payments, effectiveFilters]);
+  const [apiKpis, setApiKpis] = useState<DashboardApiResponse | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  // Gráfico de Contacto (CD, CI, NC)
+  useEffect(() => {
+    if (isApiEnabled()) {
+      setLoading(true);
+      dashboardApi.getKpis({
+        period: effectiveFilters.period,
+        portfolioId: effectiveFilters.portfolioId,
+        advisorId: effectiveFilters.advisorId,
+        from: effectiveFilters.dateRange.startDate || undefined,
+        to: effectiveFilters.dateRange.endDate || undefined,
+      })
+        .then(res => setApiKpis(res))
+        .catch(err => {
+          console.warn('API Dashboard fallback a storage local:', err);
+          setApiKpis(null);
+        })
+        .finally(() => setLoading(false));
+    } else {
+      setApiKpis(null);
+    }
+  }, [effectiveFilters]);
+
+  const metrics = useMemo(() => {
+    if (apiKpis) {
+      return {
+        totalAssignedCustomers: apiKpis.totalAssignedCustomers,
+        totalAssignedAccounts: apiKpis.totalAssignedAccounts,
+        totalDebtAssigned: apiKpis.totalDebtAssigned,
+        managedCustomers: apiKpis.managedCustomers,
+        unmanagedCustomers: apiKpis.unmanagedCustomers,
+        totalInteractions: apiKpis.totalInteractions,
+        coveragePercent: apiKpis.coveragePercent,
+        intensity: apiKpis.intensity,
+        contactabilityPercent: apiKpis.contactabilityPercent,
+        cdCount: apiKpis.cdCount,
+        ciCount: apiKpis.ciCount,
+        ncCount: apiKpis.ncCount,
+        cdPercent: apiKpis.cdPercent,
+        ciPercent: apiKpis.ciPercent,
+        ncPercent: apiKpis.ncPercent,
+        pdpCount: apiKpis.pdpCount,
+        pdpTotalAmount: apiKpis.pdpTotalAmount,
+        pdpCompliedCount: apiKpis.pdpCompliedCount,
+        pdpComplianceRate: apiKpis.pdpComplianceRate,
+        customersWithPayment: apiKpis.customersWithPayment,
+        totalPaidAmount: apiKpis.totalPaidAmount,
+      };
+    }
+    return calculateMetrics(customers, interactions, promises, payments, effectiveFilters);
+  }, [apiKpis, customers, interactions, promises, payments, effectiveFilters]);
+
+  // GrÃ¡fico de Contacto (CD, CI, NC)
   const contactDonutData = useMemo(() => {
     return [
       { name: 'Contacto Directo (CD)', value: metrics.cdCount, color: '#0035C8' },
@@ -79,6 +129,9 @@ export const Dashboard: React.FC = () => {
 
   // Gráfico de Gestiones por Tramo Horario (8:00 a 18:00)
   const hourlyData = useMemo(() => {
+    if (apiKpis?.hourlyEvolution && apiKpis.hourlyEvolution.length > 0) {
+      return apiKpis.hourlyEvolution;
+    }
     const hours = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
     const map = new Map<string, { total: number; cd: number }>();
     hours.forEach(h => map.set(h, { total: 0, cd: 0 }));
@@ -101,10 +154,13 @@ export const Dashboard: React.FC = () => {
       gestiones: map.get(h)?.total || 0,
       contactoDirecto: map.get(h)?.cd || 0,
     }));
-  }, [interactions, effectiveFilters]);
+  }, [apiKpis, interactions, effectiveFilters]);
 
   // Evolución diaria de productividad (específica para el rol asesor)
   const dailyProductivityData = useMemo(() => {
+    if (apiKpis?.dailyEvolution && apiKpis.dailyEvolution.length > 0) {
+      return apiKpis.dailyEvolution;
+    }
     const days = [
       { date: '2026-11-01', label: '01 Nov' },
       { date: '2026-11-02', label: '02 Nov' },
@@ -134,10 +190,13 @@ export const Dashboard: React.FC = () => {
         promesas: dayProms.length,
       };
     });
-  }, [interactions, promises, effectiveFilters]);
+  }, [apiKpis, interactions, promises, effectiveFilters]);
 
   // Comparativo de Rendimiento por Cartera (para supervisor/analista/admin)
   const portfolioComparisonData = useMemo(() => {
+    if (apiKpis?.portfolioComparison && apiKpis.portfolioComparison.length > 0) {
+      return apiKpis.portfolioComparison;
+    }
     const ports = storage.getPortfolios();
     return ports.map(p => {
       const pCusts = customers.filter(c => c.portfolioId === p.id && (effectiveFilters.period === 'todos' || c.period === effectiveFilters.period));
@@ -155,7 +214,7 @@ export const Dashboard: React.FC = () => {
         cobertura: Number(cov.toFixed(1)),
       };
     });
-  }, [customers, interactions, promises, effectiveFilters]);
+  }, [apiKpis, customers, interactions, promises, effectiveFilters]);
 
   return (
     <div className="space-y-6">
@@ -167,7 +226,7 @@ export const Dashboard: React.FC = () => {
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {isAsesor
-              ? `${currentAdvisor?.name || currentUser?.name} · Cartera personal`
+              ? `${currentAdvisor?.name || currentUser?.name} Â· Cartera personal`
               : 'Control operativo de cobranzas'}
           </p>
         </div>
@@ -225,7 +284,7 @@ export const Dashboard: React.FC = () => {
           title={isAsesor ? "Mis Clientes" : "Clientes Asignados"}
           value={metrics.totalAssignedCustomers.toLocaleString()}
           subtitle={`${metrics.totalAssignedAccounts} cuentas activas`}
-          tooltipFormula={isAsesor ? "Clientes únicos asignados a tu cartera en el periodo." : "Conteo de clientes únicos con asignación vigente en el periodo filtrado."}
+          tooltipFormula={isAsesor ? "Clientes Ãºnicos asignados a tu cartera en el periodo." : "Conteo de clientes Ãºnicos con asignaciÃ³n vigente en el periodo filtrado."}
           icon={<Users className="w-5 h-5" />}
           accentColor="slate"
         />
@@ -235,17 +294,17 @@ export const Dashboard: React.FC = () => {
           title={isAsesor ? "Gestionados" : "Gestionados"}
           value={metrics.managedCustomers.toLocaleString()}
           subtitle={`${metrics.totalInteractions} gestiones totales`}
-          tooltipFormula="Clientes únicos asignados que registran al menos 1 gestión en el periodo."
+          tooltipFormula="Clientes Ãºnicos asignados que registran al menos 1 gestiÃ³n en el periodo."
           icon={<UserCheck className="w-5 h-5" />}
           accentColor="blue"
         />
 
-        {/* KPI 3: Clientes Sin Gestión / Pendientes de Gestión */}
+        {/* KPI 3: Clientes Sin GestiÃ³n / Pendientes de GestiÃ³n */}
         <KpiCard
-          title={isAsesor ? "Pendientes" : "Sin gestión"}
+          title={isAsesor ? "Pendientes" : "Sin gestiÃ³n"}
           value={metrics.unmanagedCustomers.toLocaleString()}
           subtitle={isAsesor ? "Por contactar en el periodo" : "Cartera pendiente de contacto"}
-          tooltipFormula="clientes_unicos_asignados – clientes_unicos_gestionados en el periodo."
+          tooltipFormula="clientes_unicos_asignados â€“ clientes_unicos_gestionados en el periodo."
           icon={<UserX className="w-5 h-5" />}
           badge={{ text: 'Pendiente', variant: metrics.unmanagedCustomers > 0 ? 'danger' : 'success' }}
           accentColor="rose"
@@ -257,7 +316,7 @@ export const Dashboard: React.FC = () => {
           title="Cobertura"
           value={formatPercent(metrics.coveragePercent)}
           subtitle={isAsesor ? "Meta: 85.0%" : "Meta operativa: 85.0%"}
-          tooltipFormula="(clientes_unicos_gestionados / clientes_unicos_asignados) × 100"
+          tooltipFormula="(clientes_unicos_gestionados / clientes_unicos_asignados) Ã— 100"
           icon={<Target className="w-5 h-5" />}
           badge={{
             text: metrics.coveragePercent >= 85 ? 'En Meta' : 'Bajo Meta',
@@ -283,8 +342,8 @@ export const Dashboard: React.FC = () => {
         <KpiCard
           title="Contactabilidad"
           value={formatPercent(metrics.contactabilityPercent)}
-          subtitle={`CD: ${metrics.cdPercent}% · CI: ${metrics.ciPercent}%`}
-          tooltipFormula="((registros_CD + registros_CI) / (CD + CI + NC)) × 100"
+          subtitle={`CD: ${metrics.cdPercent}% Â· CI: ${metrics.ciPercent}%`}
+          tooltipFormula="((registros_CD + registros_CI) / (CD + CI + NC)) Ã— 100"
           icon={<PhoneCall className="w-5 h-5" />}
           accentColor="blue"
         />
@@ -315,7 +374,7 @@ export const Dashboard: React.FC = () => {
             title="Cumplimiento PDP"
             value={formatPercent(metrics.pdpComplianceRate)}
             subtitle={`${metrics.pdpCompliedCount} compromisos pagados`}
-            tooltipFormula="(PDP_cumplidas / PDP_exigibles) × 100"
+            tooltipFormula="(PDP_cumplidas / PDP_exigibles) Ã— 100"
             icon={<TrendingUp className="w-5 h-5" />}
             accentColor={metrics.pdpComplianceRate >= 60 ? 'emerald' : 'amber'}
             onClick={() => navigate('/promesas?tab=cumplida')}
@@ -325,7 +384,7 @@ export const Dashboard: React.FC = () => {
 
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Gestiones por Hora (Área) */}
+        {/* Gestiones por Hora (Ãrea) */}
         <div className="lg:col-span-2">
           <Card>
             <CardHeader>
@@ -389,14 +448,14 @@ export const Dashboard: React.FC = () => {
           </Card>
         </div>
 
-        {/* Composición del Contacto (Donut) */}
+        {/* ComposiciÃ³n del Contacto (Donut) */}
         <div>
           <Card className="h-full flex flex-col justify-between">
             <CardHeader>
               <div>
-                <CardTitle>Tipificación de contacto</CardTitle>
+                <CardTitle>TipificaciÃ³n de contacto</CardTitle>
                 <CardDescription>
-                  Distribución CD / CI / NC
+                  DistribuciÃ³n CD / CI / NC
                 </CardDescription>
               </div>
             </CardHeader>
@@ -444,7 +503,7 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Bottom Chart: Evolución Diaria de Productividad para Asesor o Comparativa por Cartera para Supervisor/Admin */}
+      {/* Bottom Chart: EvoluciÃ³n Diaria de Productividad para Asesor o Comparativa por Cartera para Supervisor/Admin */}
       {isAsesor ? (
         <Card>
           <CardHeader>

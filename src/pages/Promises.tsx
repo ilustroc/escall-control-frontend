@@ -4,6 +4,7 @@ import { useFilters } from '../context/FilterContext';
 import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
 import { PaymentPromise, PromiseStatus } from '../types';
+import { isApiEnabled, promisesApi, PromiseCounts } from '../services/api';
 import { FilterBar } from '../components/ui/FilterBar';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -35,6 +36,9 @@ export const Promises: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<PromiseStatus | 'todas'>(tabParam || 'todas');
   const [searchTerm, setSearchTerm] = useState('');
+  const [apiPromises, setApiPromises] = useState<PaymentPromise[] | null>(null);
+  const [apiCounts, setApiCounts] = useState<PromiseCounts | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (tabParam) {
@@ -42,12 +46,40 @@ export const Promises: React.FC = () => {
     }
   }, [tabParam]);
 
+  useEffect(() => {
+    if (isApiEnabled()) {
+      setLoading(true);
+      promisesApi.getPromises({
+        status: activeTab,
+        portfolioId: filters.portfolioId,
+        advisorId: isAsesor ? currentUser?.advisorId : (advisorParam || filters.advisorId),
+        search: searchTerm,
+      })
+        .then(res => {
+          setApiPromises(res.data);
+          if (res.counts) setApiCounts(res.counts);
+        })
+        .catch(err => {
+          console.warn('API Promises fallback a storage:', err);
+          setApiPromises(null);
+          setApiCounts(null);
+        })
+        .finally(() => setLoading(false));
+    } else {
+      setApiPromises(null);
+      setApiCounts(null);
+    }
+  }, [filters, activeTab, searchTerm, isAsesor, currentUser?.advisorId, advisorParam]);
+
   const promises = storage.getPromises();
 
   // Filtrado con aislamiento estricto
   const filteredPromises = useMemo(() => {
+    if (apiPromises) {
+      return apiPromises;
+    }
     return promises.filter(p => {
-      // Regla de aislamiento para Asesor: únicamente promesas asociadas a sus gestiones
+      // Regla de aislamiento para Asesor: Ãºnicamente promesas asociadas a sus gestiones
       if (isAsesor) {
         const myAdvisorId = currentUser?.advisorId || 'adv-01';
         if (p.advisorId !== myAdvisorId) return false;
@@ -60,7 +92,7 @@ export const Promises: React.FC = () => {
       if (filters.period !== 'todos' && p.period !== filters.period) return false;
       if (filters.portfolioId !== 'todos' && p.portfolioId !== filters.portfolioId) return false;
 
-      // Pestaña de estado
+      // PestaÃ±a de estado
       if (activeTab !== 'todas' && p.status !== activeTab) return false;
 
       // Buscador
@@ -74,10 +106,13 @@ export const Promises: React.FC = () => {
       }
       return true;
     });
-  }, [promises, filters, isAsesor, currentUser?.advisorId, advisorParam, activeTab, searchTerm]);
+  }, [apiPromises, promises, filters, isAsesor, currentUser?.advisorId, advisorParam, activeTab, searchTerm]);
 
   // Contadores por estado para las pestañas
   const counts = useMemo(() => {
+    if (apiCounts) {
+      return apiCounts;
+    }
     const base = promises.filter(p => {
       if (isAsesor) {
         const myAdvisorId = currentUser?.advisorId || 'adv-01';
@@ -99,7 +134,7 @@ export const Promises: React.FC = () => {
       incumplida: base.filter(p => p.status === 'incumplida').length,
       montoTotal: base.reduce((acc, p) => acc + p.amount, 0),
     };
-  }, [promises, filters, isAsesor, currentUser?.advisorId]);
+  }, [apiCounts, promises, filters, isAsesor, currentUser?.advisorId]);
 
   const handleExportCSV = () => {
     let csv = 'id_pdp,dni,cliente,cartera,asesor,fecha_compromiso,monto_pdp,estado,monto_pagado,id_pago\n';
@@ -120,7 +155,7 @@ export const Promises: React.FC = () => {
           <p className="text-xs text-slate-500 mt-1">
             {isAsesor
               ? 'Compromisos de pago y seguimiento de vencimientos'
-              : 'Control de compromisos y conciliación con recaudación'}
+              : 'Control de compromisos y conciliaciÃ³n con recaudaciÃ³n'}
           </p>
         </div>
 
@@ -159,7 +194,7 @@ export const Promises: React.FC = () => {
           </div>
           <div>
             <span className="text-[11px] text-slate-500 font-medium uppercase tracking-wider block">
-              Compromisos Próximos a Vencer
+              Compromisos PrÃ³ximos a Vencer
             </span>
             <span className="text-lg font-bold text-amber-600">
               {counts.vence_hoy} promesas
@@ -270,7 +305,7 @@ export const Promises: React.FC = () => {
 
             <div className="w-full sm:w-72">
               <Input
-                placeholder="Buscar por cliente, DNI o tipificación..."
+                placeholder="Buscar por cliente, DNI o tipificaciÃ³n..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 leftIcon={<Search className="w-4 h-4" />}
@@ -283,7 +318,7 @@ export const Promises: React.FC = () => {
           {filteredPromises.length === 0 ? (
             <EmptyState
               title="No se encontraron promesas de pago"
-              description="No hay compromisos que coincidan con la pestaña seleccionada o búsqueda."
+              description="No hay compromisos que coincidan con la pestaÃ±a seleccionada o bÃºsqueda."
               actionLabel="Ver Todas las Promesas"
               onAction={() => {
                 setActiveTab('todas');
@@ -295,7 +330,7 @@ export const Promises: React.FC = () => {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
-                    <th className="py-3 px-4">Fecha Límite</th>
+                    <th className="py-3 px-4">Fecha LÃ­mite</th>
                     <th className="py-3 px-4">Cliente / DNI</th>
                     <th className="py-3 px-4">{isAsesor ? 'Cartera' : 'Asesor'}</th>
                     <th className="py-3 px-4 text-right">Monto Pactado</th>
@@ -324,11 +359,11 @@ export const Promises: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-slate-700">
                         {isAsesor ? (
-                          <span className="block font-medium">{item.portfolioName.split('—')[0]}</span>
+                          <span className="block font-medium">{item.portfolioName.split('â€”')[0]}</span>
                         ) : (
                           <>
                             <span className="font-medium block">{item.advisorName}</span>
-                            <span className="text-[10px] text-slate-400">{item.portfolioName.split('—')[0]}</span>
+                            <span className="text-[10px] text-slate-400">{item.portfolioName.split('â€”')[0]}</span>
                           </>
                         )}
                       </td>
@@ -347,7 +382,7 @@ export const Promises: React.FC = () => {
                         )}
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-emerald-700 font-semibold">
-                        {item.paidAmount ? formatPEN(item.paidAmount) : '—'}
+                        {item.paidAmount ? formatPEN(item.paidAmount) : 'â€”'}
                       </td>
                       <td className="py-3 px-4 text-slate-500 max-w-xs truncate" title={item.notes}>
                         {item.notes}

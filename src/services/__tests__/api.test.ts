@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { clientsApi, interactionsApi, authApi, AUTH_TOKEN_KEY } from '../api';
+import { clientsApi, interactionsApi, authApi, dashboardApi, advisorsApi, promisesApi, AUTH_TOKEN_KEY } from '../api';
 
 describe('HTTP API Layer & Serialization', () => {
   let mockStorage: Record<string, string> = {};
@@ -104,5 +104,80 @@ describe('HTTP API Layer & Serialization', () => {
 
     expect(capturedUrl).toContain('contact_type=CD');
     expect(capturedUrl).toContain('portfolio_id=1');
+  });
+
+  it('dashboardApi correctly requests /dashboard/kpis with query params', async () => {
+    let capturedUrl: string = '';
+
+    global.fetch = vi.fn().mockImplementation((url) => {
+      capturedUrl = url.toString();
+      return Promise.resolve({
+        ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({
+          data: {
+            totalAssignedCustomers: 10,
+            managedCustomers: 8,
+            coveragePercent: 80.0,
+            intensity: 2.5,
+          },
+        }),
+      });
+    });
+
+    const res = await dashboardApi.getKpis({
+      period: '202611',
+      portfolioId: '2',
+      advisorId: '1',
+    });
+
+    expect(capturedUrl).toContain('/dashboard/kpis?');
+    expect(capturedUrl).toContain('period=202611');
+    expect(capturedUrl).toContain('portfolio_id=2');
+    expect(capturedUrl).toContain('advisor_id=1');
+    expect(res.coveragePercent).toBe(80.0);
+  });
+
+  it('advisorsApi requests /advisors/performance with search and filters', async () => {
+    let capturedUrl: string = '';
+
+    global.fetch = vi.fn().mockImplementation((url) => {
+      capturedUrl = url.toString();
+      return Promise.resolve({
+        ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ data: [] }),
+      });
+    });
+
+    await advisorsApi.getPerformance({ search: 'Juan', period: '202611' });
+
+    expect(capturedUrl).toContain('/advisors/performance?');
+    expect(capturedUrl).toContain('search=Juan');
+    expect(capturedUrl).toContain('period=202611');
+  });
+
+  it('promisesApi requests /promises with status tab and handles counts', async () => {
+    let capturedUrl: string = '';
+
+    global.fetch = vi.fn().mockImplementation((url) => {
+      capturedUrl = url.toString();
+      return Promise.resolve({
+        ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({
+          data: [],
+          counts: { todas: 5, vigente: 2, vence_hoy: 1, vencida: 1, cumplida: 1, incumplida: 0, montoTotal: 3000 },
+          meta: { current_page: 1, per_page: 20, total: 5, last_page: 1 },
+        }),
+      });
+    });
+
+    const res = await promisesApi.getPromises({ status: 'vence_hoy', page: 1 });
+
+    expect(capturedUrl).toContain('/promises?');
+    expect(capturedUrl).toContain('status=vence_hoy');
+    expect(res.counts.vence_hoy).toBe(1);
+    expect(res.counts.montoTotal).toBe(3000);
   });
 });

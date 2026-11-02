@@ -4,3 +4,6 @@ export * from './authApi';
 export * from './catalogsApi';
 export * from './clientsApi';
 export * from './interactionsApi';
+export * from './dashboardApi';
+export * from './advisorsApi';
+export * from './promisesApi';

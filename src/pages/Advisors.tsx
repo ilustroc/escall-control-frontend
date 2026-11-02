@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFilters } from '../context/FilterContext';
 import { storage } from '../services/storage';
 import { Advisor, Customer, Interaction, PaymentPromise, Payment } from '../types';
+import { isApiEnabled, advisorsApi } from '../services/api';
 import { FilterBar } from '../components/ui/FilterBar';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -47,6 +48,28 @@ export const Advisors: React.FC = () => {
   const [sortField, setSortField] = useState<keyof AdvisorRow>('assignedCustomers');
   const [sortAsc, setSortAsc] = useState(false);
   const [selectedAdvisor, setSelectedAdvisor] = useState<AdvisorRow | null>(null);
+  const [apiRows, setApiRows] = useState<AdvisorRow[] | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isApiEnabled()) {
+      setLoading(true);
+      advisorsApi.getPerformance({
+        period: filters.period,
+        portfolioId: filters.portfolioId,
+        advisorId: filters.advisorId,
+        search: searchTerm,
+      })
+        .then(res => setApiRows(res))
+        .catch(err => {
+          console.warn('API Advisors fallback a storage:', err);
+          setApiRows(null);
+        })
+        .finally(() => setLoading(false));
+    } else {
+      setApiRows(null);
+    }
+  }, [filters, searchTerm]);
 
   const allAdvisors = storage.getAdvisors();
   const customers = storage.getCustomers();
@@ -54,8 +77,11 @@ export const Advisors: React.FC = () => {
   const promises = storage.getPromises();
   const payments = storage.getPayments();
 
-  // Cálculo individual por asesor con filtros activos
+  // Cálculo individual por asesor con filtros activos (o proveniente de API real)
   const rows: AdvisorRow[] = useMemo(() => {
+    if (apiRows) {
+      return apiRows;
+    }
     return allAdvisors.map(adv => {
       // Filtrar clientes asignados a este asesor
       const advCusts = customers.filter(c => {
@@ -73,7 +99,7 @@ export const Advisors: React.FC = () => {
         return true;
       });
 
-      // Clientes gestionados únicos
+      // Clientes gestionados Ãºnicos
       const managedIds = new Set(advInts.map(i => i.customerId));
       const managedCustomers = managedIds.size;
       const unmanagedCustomers = Math.max(0, advCusts.length - managedCustomers);
@@ -117,7 +143,7 @@ export const Advisors: React.FC = () => {
         paymentAmount,
       };
     });
-  }, [allAdvisors, customers, interactions, promises, payments, filters]);
+  }, [apiRows, allAdvisors, customers, interactions, promises, payments, filters]);
 
   // Filtrado por buscador y cartera
   const filteredRows = useMemo(() => {
@@ -159,7 +185,7 @@ export const Advisors: React.FC = () => {
       setSortAsc(!sortAsc);
     } else {
       setSortField(field);
-      setSortAsc(false); // Default descendente para métricas numéricas
+      setSortAsc(false); // Default descendente para mÃ©tricas numÃ©ricas
     }
   };
 
@@ -204,13 +230,13 @@ export const Advisors: React.FC = () => {
             <div>
               <CardTitle>Equipo de Asesores de Cobranza ({sortedRows.length})</CardTitle>
               <CardDescription>
-                Haz clic en cualquier asesor para inspeccionar su cartera y evolución
+                Haz clic en cualquier asesor para inspeccionar su cartera y evoluciÃ³n
               </CardDescription>
             </div>
 
             <div className="w-full sm:w-72">
               <Input
-                placeholder="Buscar por nombre o código ASE-..."
+                placeholder="Buscar por nombre o cÃ³digo ASE-..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 leftIcon={<Search className="w-4 h-4" />}
@@ -226,7 +252,7 @@ export const Advisors: React.FC = () => {
                 <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
                   <th className="py-3 px-4 cursor-pointer" onClick={() => toggleSort('advisor')}>
                     <div className="flex items-center gap-1">
-                      <span>Asesor / Código</span>
+                      <span>Asesor / CÃ³digo</span>
                       <ArrowUpDown className="w-3 h-3 text-slate-400" />
                     </div>
                   </th>
@@ -245,7 +271,7 @@ export const Advisors: React.FC = () => {
                   </th>
                   <th className="py-3 px-4 text-right cursor-pointer" onClick={() => toggleSort('unmanagedCustomers')}>
                     <div className="flex items-center justify-end gap-1">
-                      <span>Sin Gestión</span>
+                      <span>Sin GestiÃ³n</span>
                       <ArrowUpDown className="w-3 h-3 text-slate-400" />
                     </div>
                   </th>
@@ -290,7 +316,7 @@ export const Advisors: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <span className="text-slate-600 block text-[11px] truncate max-w-[140px]">
-                        {row.advisor.portfolioName.split('—')[0]}
+                        {row.advisor.portfolioName.split('â€”')[0]}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right font-medium text-slate-800">{row.assignedCustomers}</td>
@@ -347,7 +373,7 @@ export const Advisors: React.FC = () => {
           isOpen={true}
           onClose={() => setSelectedAdvisor(null)}
           title={`Ficha Operativa: ${selectedAdvisor.advisor.name}`}
-          description={`Código: ${selectedAdvisor.advisor.code} · ${selectedAdvisor.advisor.portfolioName}`}
+          description={`CÃ³digo: ${selectedAdvisor.advisor.code} Â· ${selectedAdvisor.advisor.portfolioName}`}
           maxWidth="2xl"
           footer={
             <Button variant="outline" size="sm" onClick={() => setSelectedAdvisor(null)}>
