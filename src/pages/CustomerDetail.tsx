@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { storage } from '../services/storage';
+import { isApiEnabled, clientsApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AccessDenied } from './AccessDenied';
 import { formatPEN } from '../services/metrics';
@@ -31,13 +32,35 @@ export const CustomerDetail: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'gestiones' | 'promesas' | 'pagos' | 'cuentas'>('gestiones');
 
-  const customer = storage.getCustomerById(id || '');
+  const [apiCustomer, setApiCustomer] = useState<any | null>(null);
+  const [isForbiddenApi, setIsForbiddenApi] = useState(false);
+  const [isLoadingApi, setIsLoadingApi] = useState(false);
+
+  useEffect(() => {
+    if (!isApiEnabled() || !id) return;
+
+    setIsLoadingApi(true);
+    clientsApi.getClientById(id)
+      .then(cust => {
+        setApiCustomer(cust);
+        setIsLoadingApi(false);
+      })
+      .catch((err: any) => {
+        if (err.status === 403) {
+          setIsForbiddenApi(true);
+        }
+        setIsLoadingApi(false);
+      });
+  }, [id]);
+
+  const customer = (isApiEnabled() && apiCustomer) ? apiCustomer : storage.getCustomerById(id || '');
   const allInteractions = storage.getInteractions();
   const allPromises = storage.getPromises();
   const allPayments = storage.getPayments();
 
   // Validación estricta de aislamiento de cartera para rol Asesor
-  if (customer && role === 'asesor') {
+  if (isForbiddenApi) return <AccessDenied />;
+  if (!isApiEnabled() && customer && role === 'asesor') {
     const myAdvisorId = currentUser?.advisorId || 'adv-01';
     if (customer.assignedAdvisorId !== myAdvisorId) {
       return <AccessDenied />;
@@ -46,14 +69,17 @@ export const CustomerDetail: React.FC = () => {
 
   // Filtrar datos específicos de este cliente
   const customerInteractions = useMemo(() => {
+    if (isApiEnabled() && apiCustomer && apiCustomer.interactions) return apiCustomer.interactions;
     return allInteractions.filter(i => i.customerId === customer?.id || i.customerDoc === customer?.documentNumber);
   }, [allInteractions, customer]);
 
   const customerPromises = useMemo(() => {
+    if (isApiEnabled() && apiCustomer && apiCustomer.promises) return apiCustomer.promises;
     return allPromises.filter(p => p.customerId === customer?.id || p.customerDoc === customer?.documentNumber);
   }, [allPromises, customer]);
 
   const customerPayments = useMemo(() => {
+    if (isApiEnabled() && apiCustomer && apiCustomer.payments) return apiCustomer.payments;
     return allPayments.filter(p => p.customerId === customer?.id || p.customerDoc === customer?.documentNumber);
   }, [allPayments, customer]);
 
@@ -242,7 +268,7 @@ export const CustomerDetail: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {customerInteractions.map(i => (
+                    {customerInteractions.map((i: any) => (
                       <tr key={i.id} className="hover:bg-slate-50/80">
                         <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
                           {i.dateTime.replace('T', ' ').slice(0, 16)}
@@ -297,7 +323,7 @@ export const CustomerDetail: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {customerPromises.map(p => (
+                    {customerPromises.map((p: any) => (
                       <tr key={p.id} className="hover:bg-slate-50/80">
                         <td className="py-3 px-4 font-mono font-medium text-slate-800">{p.promiseDate}</td>
                         <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
@@ -356,7 +382,7 @@ export const CustomerDetail: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {customerPayments.map(pay => (
+                    {customerPayments.map((pay: any) => (
                       <tr key={pay.id} className="hover:bg-slate-50/80">
                         <td className="py-3 px-4 font-mono text-slate-800">{pay.paymentDate}</td>
                         <td className="py-3 px-4 font-semibold text-slate-800">{pay.channel}</td>
@@ -409,7 +435,7 @@ export const CustomerDetail: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {customer.accounts?.map(acc => (
+                  {customer.accounts?.map((acc: any) => (
                     <tr key={acc.id} className="hover:bg-slate-50/80">
                       <td className="py-3 px-4 font-mono font-bold text-slate-900">{acc.accountNumber}</td>
                       <td className="py-3 px-4 text-slate-700">{acc.portfolioName}</td>

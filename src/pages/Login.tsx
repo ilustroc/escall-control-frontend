@@ -24,7 +24,7 @@ export const Login: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -40,8 +40,8 @@ export const Login: React.FC = () => {
 
     setIsLoading(true);
 
-    setTimeout(() => {
-      const result = login(email, password);
+    setTimeout(async () => {
+      const result = await login(email, password);
       setIsLoading(false);
       if (result.success) {
         navigate('/dashboard');

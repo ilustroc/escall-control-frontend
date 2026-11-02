@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useFilters } from '../context/FilterContext';
 import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
+import { isApiEnabled, interactionsApi } from '../services/api';
 import { Interaction } from '../types';
 import { FilterBar } from '../components/ui/FilterBar';
 import { KpiCard } from '../components/ui/KpiCard';
@@ -40,6 +41,30 @@ export const Interactions: React.FC = () => {
   const [dateFilter, setDateFilter] = useState<string>('todos');
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 15;
+
+  const [apiInteractions, setApiInteractions] = useState<Interaction[] | null>(null);
+  const [apiTotal, setApiTotal] = useState<number>(0);
+  const [isLoadingApi, setIsLoadingApi] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isApiEnabled()) return;
+
+    setIsLoadingApi(true);
+    interactionsApi.getInteractions({
+      search: searchTerm,
+      portfolio_id: filters.portfolioId !== 'todos' ? filters.portfolioId : undefined,
+      advisor_id: isAsesor ? currentUser?.advisorId : (filters.advisorId !== 'todos' ? filters.advisorId : undefined),
+      contact_type: contactTypeFilter !== 'todos' ? contactTypeFilter : undefined,
+      page: currentPage,
+      per_page: pageSize,
+    }).then(res => {
+      setApiInteractions(res.data);
+      setApiTotal(res.meta?.total ?? res.data.length);
+      setIsLoadingApi(false);
+    }).catch(() => {
+      setIsLoadingApi(false);
+    });
+  }, [searchTerm, filters.portfolioId, filters.advisorId, contactTypeFilter, currentPage, isAsesor, currentUser?.advisorId]);
 
   const interactions = storage.getInteractions();
 
@@ -118,6 +143,10 @@ export const Interactions: React.FC = () => {
     const start = (currentPage - 1) * pageSize;
     return filteredInteractions.slice(start, start + pageSize);
   }, [filteredInteractions, currentPage, pageSize]);
+
+  const activeInteractions = (isApiEnabled() && apiInteractions !== null) ? apiInteractions : paginatedInteractions;
+  const activeTotalCount = (isApiEnabled() && apiInteractions !== null) ? apiTotal : filteredInteractions.length;
+  const activeTotalPages = (isApiEnabled() && apiInteractions !== null) ? (Math.ceil(apiTotal / pageSize) || 1) : totalPages;
 
   const handleExportCSV = () => {
     let csv = 'id_gestion,dni_cliente,cliente_nombre,asesor,cartera,fecha_hora,tipo_contacto,tipificacion,canal,duracion_seg,notas\n';
@@ -254,7 +283,7 @@ export const Interactions: React.FC = () => {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {paginatedInteractions.length === 0 ? (
+          {activeInteractions.length === 0 ? (
             <EmptyState
               title="No se encontraron gestiones"
               description="No hay gestiones que coincidan con los filtros aplicados o término de búsqueda."
@@ -282,7 +311,7 @@ export const Interactions: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {paginatedInteractions.map(item => (
+                  {activeInteractions.map(item => (
                     <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
@@ -342,10 +371,10 @@ export const Interactions: React.FC = () => {
           )}
 
           {/* Pagination controls */}
-          {filteredInteractions.length > pageSize && (
+          {activeTotalCount > pageSize && (
             <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
               <div>
-                Mostrando {(currentPage - 1) * pageSize + 1} a {Math.min(currentPage * pageSize, filteredInteractions.length)} de {filteredInteractions.length} gestiones
+                Mostrando {(currentPage - 1) * pageSize + 1} a {Math.min(currentPage * pageSize, activeTotalCount)} de {activeTotalCount} gestiones
               </div>
               <div className="flex items-center gap-2">
                 <Button
@@ -358,13 +387,13 @@ export const Interactions: React.FC = () => {
                   Anterior
                 </Button>
                 <span className="font-semibold px-2">
-                  {currentPage} / {totalPages}
+                  {currentPage} / {activeTotalPages}
                 </span>
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === activeTotalPages}
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, activeTotalPages))}
                   rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
                 >
                   Siguiente

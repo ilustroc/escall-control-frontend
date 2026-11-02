@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, UserRole } from '../types';
 import { storage } from '../services/storage';
+import { authApi, isApiEnabled, AUTH_TOKEN_KEY } from '../services/api';
 
 interface AuthContextType {
   currentUser: User | null;
   role: UserRole;
   isAuthenticated: boolean;
-  login: (email: string, password?: string) => { success: boolean; error?: string };
+  login: (email: string, password?: string) => Promise<{ success: boolean; error?: string }> | { success: boolean; error?: string };
   logout: () => void;
   switchRole: (newRole: UserRole) => void;
   hasRole: (allowedRoles: UserRole[]) => boolean;
@@ -39,6 +40,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return users.find(u => u.role === 'supervisor') || users[0] || null;
   });
 
+  // Validar sesión con el backend si está habilitado el modo API y existe token guardado
+  useEffect(() => {
+    if (isApiEnabled() && localStorage.getItem(AUTH_TOKEN_KEY)) {
+      authApi.me().then(serverUser => {
+        if (serverUser) {
+          setCurrentUser(serverUser);
+        }
+      });
+    }
+  }, []);
+
   useEffect(() => {
     if (currentUser) {
       localStorage.setItem('escall_current_user', JSON.stringify(currentUser));
@@ -47,7 +59,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [currentUser]);
 
-  const login = (email: string, _password?: string) => {
+  const login = async (email: string, password?: string): Promise<{ success: boolean; error?: string }> => {
+    if (isApiEnabled()) {
+      const apiResult = await authApi.login(email, password);
+      if (apiResult.success && apiResult.user) {
+        setCurrentUser(apiResult.user);
+        return { success: true };
+      }
+      return { success: false, error: apiResult.error || 'Credenciales no válidas.' };
+    }
+
+    // Modo local / demostrativo
     const users = storage.getUsers();
     const user = users.find(u => u.email.toLowerCase() === email.trim().toLowerCase());
     if (!user) {
@@ -61,10 +83,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    if (isApiEnabled()) {
+      authApi.logout();
+    }
     setCurrentUser(null);
   };
 
-  const switchRole = (newRole: UserRole) => {
+  const switchRole = async (newRole: UserRole) => {
+    if (isApiEnabled()) {
+      const demoEmailMap: Record<UserRole, string> = {
+        administrador: 'admin@escall.pe',
+        supervisor: 'supervisor@escall.pe',
+        analista: 'analista@escall.pe',
+        asesor: 'asesor@escall.pe',
+      };
+      await login(demoEmailMap[newRole], 'Demo2026*');
+      return;
+    }
+
     const users = storage.getUsers();
     const targetUser = users.find(u => u.role === newRole && u.status === 'activo');
     if (targetUser) {
