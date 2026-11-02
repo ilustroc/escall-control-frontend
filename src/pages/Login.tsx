@@ -16,7 +16,13 @@ import { Input } from '../components/ui/Input';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
+
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const [email, setEmail] = useState('supervisor@escall.pe');
   const [password, setPassword] = useState('Demo2026*');

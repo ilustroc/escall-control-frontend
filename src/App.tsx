@@ -1,12 +1,12 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { FilterProvider } from './context/FilterContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 
 // Pages
-import { Home } from './pages/Home';
+
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { Monitor } from './pages/Monitor';
@@ -24,6 +24,11 @@ import { Reports } from './pages/Reports';
 import { UsersAdmin } from './pages/UsersAdmin';
 import { ParametersAdmin } from './pages/ParametersAdmin';
 
+const RootRedirect: React.FC = () => {
+  const { isAuthenticated } = useAuth();
+  return <Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />;
+};
+
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
@@ -31,7 +36,7 @@ export const App: React.FC = () => {
         <FilterProvider>
           <Routes>
             {/* Public routes */}
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<RootRedirect />} />
             <Route path="/login" element={<Login />} />
 
             {/* Authenticated routes inside AppLayout */}
