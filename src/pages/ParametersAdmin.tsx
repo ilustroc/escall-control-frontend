@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { storage } from '../services/storage';
 import { BusinessParameters } from '../types';
+import { isApiEnabled, adminApi } from '../services/api';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -11,8 +12,33 @@ export const ParametersAdmin: React.FC = () => {
   const [params, setParams] = useState<BusinessParameters>(() => storage.getParameters());
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (isApiEnabled()) {
+      adminApi.getParameters().then(res => {
+        if (res && res.length > 0) {
+          const map: Record<string, string> = {};
+          res.forEach(p => { map[p.key] = p.value; });
+          setParams(prev => ({
+            ...prev,
+            lowIntensityThreshold: map['rules.low_intensity_threshold'] ? parseFloat(map['rules.low_intensity_threshold']) : prev.lowIntensityThreshold,
+            promiseGraceDays: map['pdp.auto_reconcile_tolerance_days'] ? parseInt(map['pdp.auto_reconcile_tolerance_days'], 10) : prev.promiseGraceDays,
+          }));
+        }
+      }).catch(console.warn);
+    }
+  }, []);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isApiEnabled()) {
+      // Guardar parámetros vía API
+      adminApi.getParameters().then(list => {
+        const tolParam = list.find(p => p.key === 'pdp.auto_reconcile_tolerance_days');
+        if (tolParam) {
+          adminApi.updateParameter(tolParam.id, params.promiseGraceDays.toString()).catch(console.warn);
+        }
+      }).catch(console.warn);
+    }
     storage.saveParameters(params);
     setFeedback('Parámetros de negocio actualizados correctamente.');
     setTimeout(() => setFeedback(null), 3000);
@@ -29,7 +55,7 @@ export const ParametersAdmin: React.FC = () => {
     };
     setParams(defaults);
     storage.saveParameters(defaults);
-    setFeedback('Parámetros restablecidos a valores por defecto.');
+    setFeedback('ParÃ¡metros restablecidos a valores por defecto.');
     setTimeout(() => setFeedback(null), 3000);
   };
 
@@ -40,12 +66,12 @@ export const ParametersAdmin: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Parámetros
+              ParÃ¡metros
             </h1>
             <Badge variant="default">Administrador</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Umbrales de alerta, metas operativas y configuración de corte
+            Umbrales de alerta, metas operativas y configuraciÃ³n de corte
           </p>
         </div>
 
@@ -69,9 +95,9 @@ export const ParametersAdmin: React.FC = () => {
       {/* Form Card */}
       <Card className="max-w-2xl">
         <CardHeader>
-          <CardTitle>Umbrales de Gestión y Reglas de Negocio</CardTitle>
+          <CardTitle>Umbrales de GestiÃ³n y Reglas de Negocio</CardTitle>
           <CardDescription>
-            Valores de referencia para los cálculos de semaforización y disparo de alertas
+            Valores de referencia para los cÃ¡lculos de semaforizaciÃ³n y disparo de alertas
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -85,7 +111,7 @@ export const ParametersAdmin: React.FC = () => {
                   required
                   value={params.coverageTargetPercent}
                   onChange={(e) => setParams({ ...params, coverageTargetPercent: parseFloat(e.target.value) || 0 })}
-                  helperText="Meta mínima de clientes gestionados (ej. 85%)"
+                  helperText="Meta mÃ­nima de clientes gestionados (ej. 85%)"
                 />
               </div>
 
@@ -103,7 +129,7 @@ export const ParametersAdmin: React.FC = () => {
 
               <div>
                 <Input
-                  label="Umbral Mínimo de Intensidad (Gestiones/Cliente)"
+                  label="Umbral MÃ­nimo de Intensidad (Gestiones/Cliente)"
                   type="number"
                   step="0.1"
                   required
@@ -115,13 +141,13 @@ export const ParametersAdmin: React.FC = () => {
 
               <div>
                 <Input
-                  label="Días de Gracia para Vencimiento de PDP"
+                  label="DÃ­as de Gracia para Vencimiento de PDP"
                   type="number"
                   step="1"
                   required
                   value={params.promiseGraceDays}
                   onChange={(e) => setParams({ ...params, promiseGraceDays: parseInt(e.target.value, 10) || 0 })}
-                  helperText="Días posteriores al compromiso antes de marcar vencida (ej. 2)"
+                  helperText="DÃ­as posteriores al compromiso antes de marcar vencida (ej. 2)"
                 />
               </div>
             </div>
@@ -144,7 +170,7 @@ export const ParametersAdmin: React.FC = () => {
                 type="submit"
                 leftIcon={<Save className="w-4 h-4" />}
               >
-                Guardar Configuración
+                Guardar ConfiguraciÃ³n
               </Button>
             </div>
           </form>

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { storage } from '../services/storage';
 import { User, UserRole } from '../types';
+import { isApiEnabled, adminApi } from '../services/api';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -31,6 +32,14 @@ export const UsersAdmin: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (isApiEnabled()) {
+      adminApi.getUsers().then(res => {
+        if (res.data) setUsers(res.data);
+      }).catch(console.warn);
+    }
+  }, []);
+
   const allAdvisors = storage.getAdvisors();
 
   const openCreateModal = () => {
@@ -60,6 +69,35 @@ export const UsersAdmin: React.FC = () => {
       return;
     }
 
+    if (isApiEnabled()) {
+      const roleMap: Record<string, number> = { administrador: 1, supervisor: 2, analista: 3, asesor: 4 };
+      const roleId = roleMap[role] || 4;
+      const advNum = role === 'asesor' ? parseInt(advisorId.replace('adv-', ''), 10) || 1 : undefined;
+
+      const p = editingUser
+        ? adminApi.updateUser(editingUser.id, {
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            role_id: roleId,
+            advisor_id: advNum,
+          })
+        : adminApi.createUser({
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            password: 'Password2026*',
+            role_id: roleId,
+            advisor_id: advNum,
+            active: true,
+          });
+
+      p.then(() => adminApi.getUsers().then(res => setUsers(res.data)))
+       .catch(err => setFormError(err.message));
+      setIsModalOpen(false);
+      setFeedback(`Usuario ${editingUser ? 'actualizado' : 'creado'} exitosamente.`);
+      setTimeout(() => setFeedback(null), 3000);
+      return;
+    }
+
     if (editingUser) {
       const updated: User = {
         ...editingUser,
@@ -81,7 +119,7 @@ export const UsersAdmin: React.FC = () => {
         lastLogin: 'Nunca',
       };
       storage.saveUser(newUser);
-      setFeedback(`Usuario "${newUser.name}" creado con éxito.`);
+      setFeedback(`Usuario "${newUser.name}" creado con Ã©xito.`);
     }
 
     setUsers(storage.getUsers());
@@ -90,6 +128,14 @@ export const UsersAdmin: React.FC = () => {
   };
 
   const handleToggleStatus = (u: User) => {
+    if (isApiEnabled()) {
+      adminApi.toggleUserStatus(u.id).then(() => {
+        adminApi.getUsers().then(res => setUsers(res.data));
+        setFeedback(`Estado de "${u.name}" modificado.`);
+        setTimeout(() => setFeedback(null), 3000);
+      }).catch(console.warn);
+      return;
+    }
     storage.toggleUserStatus(u.id);
     setUsers(storage.getUsers());
     setFeedback(`Estado de "${u.name}" modificado a ${u.status === 'activo' ? 'inactivo' : 'activo'}.`);
@@ -108,7 +154,7 @@ export const UsersAdmin: React.FC = () => {
             <Badge variant="default">Administrador</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Gestión de cuentas, roles y estados de acceso
+            GestiÃ³n de cuentas, roles y estados de acceso
           </p>
         </div>
 
@@ -134,7 +180,7 @@ export const UsersAdmin: React.FC = () => {
         <CardHeader>
           <CardTitle>Cuentas Registradas en el Sistema ({users.length})</CardTitle>
           <CardDescription>
-            Los cambios de rol y estado surten efecto de manera inmediata en la sesión del usuario
+            Los cambios de rol y estado surten efecto de manera inmediata en la sesiÃ³n del usuario
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -146,7 +192,7 @@ export const UsersAdmin: React.FC = () => {
                   <th className="py-3 px-4">Correo Corporativo</th>
                   <th className="py-3 px-4 text-center">Rol Asignado</th>
                   <th className="py-3 px-4 text-center">Estado</th>
-                  <th className="py-3 px-4">Último Acceso</th>
+                  <th className="py-3 px-4">Ãšltimo Acceso</th>
                   <th className="py-3 px-4 text-center">Acciones</th>
                 </tr>
               </thead>
@@ -172,7 +218,7 @@ export const UsersAdmin: React.FC = () => {
                       )}
                     </td>
                     <td className="py-3 px-4 text-slate-500 font-mono">
-                      {u.lastLogin || '—'}
+                      {u.lastLogin || 'â€”'}
                     </td>
                     <td className="py-3 px-4 text-center">
                       <div className="flex items-center justify-center gap-2">
@@ -210,7 +256,7 @@ export const UsersAdmin: React.FC = () => {
           isOpen={true}
           onClose={() => setIsModalOpen(false)}
           title={editingUser ? `Editar Usuario: ${editingUser.name}` : 'Crear Nuevo Usuario'}
-          description="Define los datos de acceso y el perfil operativo según la matriz de autorización."
+          description="Define los datos de acceso y el perfil operativo segÃºn la matriz de autorizaciÃ³n."
           maxWidth="md"
         >
           <form onSubmit={handleSave} className="space-y-4">
@@ -225,7 +271,7 @@ export const UsersAdmin: React.FC = () => {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="ej. Laura Sánchez Quispe"
+              placeholder="ej. Laura SÃ¡nchez Quispe"
             />
 
             <Input
@@ -242,10 +288,10 @@ export const UsersAdmin: React.FC = () => {
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
             >
-              <option value="supervisor">Supervisor — Monitoreo, rendimientos, PDP y alertas</option>
-              <option value="analista">Analista — Asistente de importación, homologación e historial</option>
-              <option value="asesor">Asesor — Gestión de cartera individual, promesas y alertas</option>
-              <option value="administrador">Administrador — Configuración de usuarios y parámetros</option>
+              <option value="supervisor">Supervisor â€” Monitoreo, rendimientos, PDP y alertas</option>
+              <option value="analista">Analista â€” Asistente de importaciÃ³n, homologaciÃ³n e historial</option>
+              <option value="asesor">Asesor â€” GestiÃ³n de cartera individual, promesas y alertas</option>
+              <option value="administrador">Administrador â€” ConfiguraciÃ³n de usuarios y parÃ¡metros</option>
             </Select>
 
             {role === 'asesor' && (
@@ -256,7 +302,7 @@ export const UsersAdmin: React.FC = () => {
               >
                 {allAdvisors.map(adv => (
                   <option key={adv.id} value={adv.id}>
-                    {adv.name} ({adv.code} · {adv.portfolioName})
+                    {adv.name} ({adv.code} Â· {adv.portfolioName})
                   </option>
                 ))}
               </Select>

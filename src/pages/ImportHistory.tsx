@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { storage } from '../services/storage';
 import { ImportBatch } from '../types';
+import { isApiEnabled, importsApi } from '../services/api';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -25,9 +26,36 @@ export const ImportHistory: React.FC = () => {
   const highlightBatchId = searchParams.get('batchId');
 
   const batches = storage.getImportBatches();
+  const [apiBatches, setApiBatches] = useState<ImportBatch[] | null>(null);
+
+  useEffect(() => {
+    if (isApiEnabled()) {
+      importsApi.getImports().then(res => {
+        if (res.data) {
+          const mapped: ImportBatch[] = res.data.map(d => ({
+            id: d.id,
+            fileName: d.fileName,
+            fileType: (d.fileType || 'asignaciones') as any,
+            period: d.period,
+            importedAt: d.importedAt || new Date().toISOString(),
+            importedBy: d.importedBy || 'Sistema',
+            totalRows: d.totalRows,
+            validRows: d.validRows,
+            observedRows: d.observedRows,
+            status: d.status === 'completed' ? 'exitoso' : (d.status === 'observed' ? 'con_observaciones' : 'fallido'),
+            sourceType: 'manual_csv',
+            issues: [],
+          }));
+          setApiBatches(mapped);
+        }
+      }).catch(console.warn);
+    }
+  }, []);
+
+  const effectiveBatches = apiBatches || batches;
   const [selectedBatch, setSelectedBatch] = useState<ImportBatch | null>(() => {
     if (highlightBatchId) {
-      return batches.find(b => b.id === highlightBatchId) || null;
+      return (apiBatches || batches).find(b => b.id === highlightBatchId) || null;
     }
     return null;
   });
@@ -50,7 +78,7 @@ export const ImportHistory: React.FC = () => {
             Historial de cargas
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Bitácora de archivos importados, estado de validación e incidencias
+            BitÃ¡cora de archivos importados, estado de validaciÃ³n e incidencias
           </p>
         </div>
 
@@ -60,23 +88,23 @@ export const ImportHistory: React.FC = () => {
           onClick={() => navigate('/cargas')}
           leftIcon={<UploadCloud className="w-4 h-4" />}
         >
-          Nueva importación
+          Nueva importaciÃ³n
         </Button>
       </div>
 
       {/* Main Batches Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Lotes de Información Registrados ({batches.length})</CardTitle>
+          <CardTitle>Lotes de InformaciÃ³n Registrados ({effectiveBatches.length})</CardTitle>
           <CardDescription>
-            Haz clic en «Ver Incidencias» para revisar el detalle de filas observadas
+            Haz clic en Â«Ver IncidenciasÂ» para revisar el detalle de filas observadas
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          {batches.length === 0 ? (
+          {effectiveBatches.length === 0 ? (
             <EmptyState
               title="Sin historial de cargas"
-              description="Aún no se han ejecutado procesos de importación en el sistema."
+              description="AÃºn no se han ejecutado procesos de importaciÃ³n en el sistema."
               actionLabel="Importar Primer Archivo"
               onAction={() => navigate('/cargas')}
             />
@@ -91,14 +119,14 @@ export const ImportHistory: React.FC = () => {
                     <th className="py-3 px-4">Fecha y Hora</th>
                     <th className="py-3 px-4">Usuario Responsable</th>
                     <th className="py-3 px-4 text-right">Recibidas</th>
-                    <th className="py-3 px-4 text-right">Válidas</th>
+                    <th className="py-3 px-4 text-right">VÃ¡lidas</th>
                     <th className="py-3 px-4 text-right">Observadas</th>
                     <th className="py-3 px-4 text-center">Estado</th>
                     <th className="py-3 px-4 text-center">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {batches.map(batch => (
+                  {effectiveBatches.map(batch => (
                     <tr
                       key={batch.id}
                       className={`hover:bg-slate-50/80 transition-colors ${
@@ -184,7 +212,7 @@ export const ImportHistory: React.FC = () => {
           isOpen={true}
           onClose={() => setSelectedBatch(null)}
           title={`Detalle de Observaciones: ${selectedBatch.fileName}`}
-          description={`Lote ID: ${selectedBatch.id} · ${selectedBatch.issues?.length || 0} observaciones detectadas`}
+          description={`Lote ID: ${selectedBatch.id} Â· ${selectedBatch.issues?.length || 0} observaciones detectadas`}
           maxWidth="2xl"
           footer={
             <div className="flex items-center justify-between w-full">
@@ -209,7 +237,7 @@ export const ImportHistory: React.FC = () => {
                 <span className="text-base font-bold text-slate-800">{selectedBatch.totalRows}</span>
               </div>
               <div>
-                <span className="text-slate-500 block">Persistidas (Válidas)</span>
+                <span className="text-slate-500 block">Persistidas (VÃ¡lidas)</span>
                 <span className="text-base font-bold text-emerald-600">{selectedBatch.validRows}</span>
               </div>
               <div>
@@ -225,7 +253,7 @@ export const ImportHistory: React.FC = () => {
                     <th className="py-2.5 px-3">Fila</th>
                     <th className="py-2.5 px-3">Columna</th>
                     <th className="py-2.5 px-3">Valor</th>
-                    <th className="py-2.5 px-3">Motivo de la Observación</th>
+                    <th className="py-2.5 px-3">Motivo de la ObservaciÃ³n</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

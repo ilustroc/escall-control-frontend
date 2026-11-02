@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
+import { ImportBatch } from '../types';
+import { isApiEnabled, syncApi, SyncStatusData, SyncRunItem, importsApi } from '../services/api';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -26,12 +28,56 @@ export const ControlCenter: React.FC = () => {
 
   const [batches, setBatches] = useState(() => storage.getImportBatches());
   const [isReprocessing, setIsReprocessing] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatusData | null>(null);
   const [selectedBatchForModal, setSelectedBatchForModal] = useState<any | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (isApiEnabled()) {
+      syncApi.getStatus().then(setSyncStatus).catch(console.warn);
+      importsApi.getImports().then(res => {
+        if (res.data && res.data.length > 0) {
+          const mapped: ImportBatch[] = res.data.map(d => ({
+            id: d.id,
+            fileName: d.fileName,
+            fileType: (d.fileType || 'asignaciones') as any,
+            period: d.period,
+            totalRows: d.totalRows,
+            validRows: d.validRows,
+            observedRows: d.observedRows,
+            status: d.status === 'completed' ? 'exitoso' : 'con_observaciones',
+            sourceType: 'manual_csv',
+            importedAt: d.importedAt || new Date().toISOString(),
+            importedBy: d.importedBy || 'Sistema',
+            issues: [],
+          }));
+          setBatches(mapped);
+        }
+      }).catch(console.warn);
+    }
+  }, []);
+
+  const handleManualSync = async () => {
+    if (!isApiEnabled()) return;
+    setIsSyncing(true);
+    try {
+      await syncApi.retry({ simulate: true });
+      const updated = await syncApi.getStatus();
+      setSyncStatus(updated);
+      setFeedbackMessage('Ventana de sincronización ejecutada exitosamente.');
+      setTimeout(() => setFeedbackMessage(null), 4000);
+    } catch (err: any) {
+      setFeedbackMessage('Error en sincronización: ' + err.message);
+      setTimeout(() => setFeedbackMessage(null), 5000);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
   const parameters = storage.getParameters();
 
-  // Acción real de reprocesar un lote observado
+  // AcciÃ³n real de reprocesar un lote observado
   const handleReprocess = (batchId: string) => {
     setIsReprocessing(true);
     setTimeout(() => {
@@ -65,7 +111,7 @@ export const ControlCenter: React.FC = () => {
             <Badge variant="neutral">Staging</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Supervisión del pipeline de datos y bitácoras de validación
+            SupervisiÃ³n del pipeline de datos y bitÃ¡coras de validaciÃ³n
           </p>
         </div>
 
@@ -79,14 +125,25 @@ export const ControlCenter: React.FC = () => {
             Historial
           </Button>
           {isAnalystOrAdmin && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => navigate('/cargas')}
-              leftIcon={<Server className="w-4 h-4" />}
-            >
-              Nueva importación
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleManualSync}
+                isLoading={isSyncing}
+                leftIcon={<RotateCcw className="w-4 h-4 text-[#0035C8]" />}
+              >
+                Sincronizar CRM
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('/cargas')}
+                leftIcon={<Server className="w-4 h-4" />}
+              >
+                Nueva importación
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -110,7 +167,7 @@ export const ControlCenter: React.FC = () => {
               Pipeline de datos operativo
             </h3>
             <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-              Importación periódica de lotes con validación previa de consistencia en staging.
+              ImportaciÃ³n periÃ³dica de lotes con validaciÃ³n previa de consistencia en staging.
             </p>
           </div>
         </div>
@@ -132,13 +189,13 @@ export const ControlCenter: React.FC = () => {
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">
                 Pipeline Activo
               </span>
-              <CardTitle className="mt-0.5">Asignación de Carteras</CardTitle>
+              <CardTitle className="mt-0.5">AsignaciÃ³n de Carteras</CardTitle>
             </div>
-            <Badge variant="success">Al Día</Badge>
+            <Badge variant="success">Al DÃ­a</Badge>
           </CardHeader>
           <CardContent className="space-y-3 text-xs text-slate-600">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Última Carga:</span>
+              <span className="text-slate-500">Ãšltima Carga:</span>
               <span className="font-semibold text-slate-800">01/11/2026 08:00</span>
             </div>
             <div className="flex items-center justify-between">
@@ -146,7 +203,7 @@ export const ControlCenter: React.FC = () => {
               <span className="font-semibold text-slate-800">240 clientes / 3 carteras</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Tasa de Válidos:</span>
+              <span className="text-slate-500">Tasa de VÃ¡lidos:</span>
               <span className="font-bold text-emerald-600">100.0%</span>
             </div>
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-slate-500">
@@ -161,7 +218,7 @@ export const ControlCenter: React.FC = () => {
           <CardHeader>
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600">
-                Requiere Revisión
+                Requiere RevisiÃ³n
               </span>
               <CardTitle className="mt-0.5">Gestiones de Cobranza</CardTitle>
             </div>
@@ -169,11 +226,11 @@ export const ControlCenter: React.FC = () => {
           </CardHeader>
           <CardContent className="space-y-3 text-xs text-slate-600">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Última Carga:</span>
+              <span className="text-slate-500">Ãšltima Carga:</span>
               <span className="font-semibold text-slate-800">01/11/2026 21:15</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Registros Válidos:</span>
+              <span className="text-slate-500">Registros VÃ¡lidos:</span>
               <span className="font-semibold text-slate-800">375 procesados</span>
             </div>
             <div className="flex items-center justify-between">
@@ -194,13 +251,13 @@ export const ControlCenter: React.FC = () => {
               <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600">
                 Pipeline Conciliado
               </span>
-              <CardTitle className="mt-0.5">Pagos y Recaudación</CardTitle>
+              <CardTitle className="mt-0.5">Pagos y RecaudaciÃ³n</CardTitle>
             </div>
             <Badge variant="info">En Proceso</Badge>
           </CardHeader>
           <CardContent className="space-y-3 text-xs text-slate-600">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Última Ingesta:</span>
+              <span className="text-slate-500">Ãšltima Ingesta:</span>
               <span className="font-semibold text-slate-800">02/11/2026 00:30</span>
             </div>
             <div className="flex items-center justify-between">
@@ -219,11 +276,11 @@ export const ControlCenter: React.FC = () => {
         </Card>
       </div>
 
-      {/* Lotes Recientes y Acción de Reproceso */}
+      {/* Lotes Recientes y AcciÃ³n de Reproceso */}
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Lotes de Ingesta y Auditoría de Excepciones</CardTitle>
+            <CardTitle>Lotes de Ingesta y AuditorÃ­a de Excepciones</CardTitle>
             <CardDescription>
               Control de calidad de archivos cargados. Permite auditar errores y reprocesar si cuentas con permisos de Analista o Administrador.
             </CardDescription>
@@ -239,7 +296,7 @@ export const ControlCenter: React.FC = () => {
                   <th className="py-3 px-4">Periodo</th>
                   <th className="py-3 px-4">Fecha Ingesta</th>
                   <th className="py-3 px-4 text-right">Total</th>
-                  <th className="py-3 px-4 text-right">Válidos</th>
+                  <th className="py-3 px-4 text-right">VÃ¡lidos</th>
                   <th className="py-3 px-4 text-right">Observados</th>
                   <th className="py-3 px-4 text-center">Estado</th>
                   <th className="py-3 px-4 text-center">Acciones</th>
@@ -334,7 +391,7 @@ export const ControlCenter: React.FC = () => {
               ))}
             </div>
             <p className="text-slate-500 leading-relaxed">
-              Al confirmar, el motor de reprocesamiento aplicará las reglas de homologación automática a los valores observados y persistirá las filas corregidas en la base demo.
+              Al confirmar, el motor de reprocesamiento aplicarÃ¡ las reglas de homologaciÃ³n automÃ¡tica a los valores observados y persistirÃ¡ las filas corregidas en la base demo.
             </p>
           </div>
         </Modal>

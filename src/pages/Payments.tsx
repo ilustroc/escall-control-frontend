@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFilters } from '../context/FilterContext';
 import { storage } from '../services/storage';
 import { Payment } from '../types';
+import { isApiEnabled, paymentsApi, PaymentSummary } from '../services/api';
 import { FilterBar } from '../components/ui/FilterBar';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -30,10 +31,48 @@ export const Payments: React.FC = () => {
   const [channelFilter, setChannelFilter] = useState('todos');
   const [reconciledFilter, setReconciledFilter] = useState('todos');
 
+  const [apiPayments, setApiPayments] = useState<Payment[] | null>(null);
+  const [apiSummary, setApiSummary] = useState<PaymentSummary | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  const fetchApiPayments = () => {
+    if (isApiEnabled()) {
+      setLoading(true);
+      setApiError(null);
+      paymentsApi.getPayments({
+        portfolioId: filters.portfolioId,
+        advisorId: filters.advisorId,
+        channel: channelFilter,
+        status: reconciledFilter,
+        search: searchTerm,
+      })
+        .then(res => {
+          setApiPayments(res.data);
+          if (res.summary) setApiSummary(res.summary);
+        })
+        .catch(err => {
+          setApiError(err.message || 'Error al conectar con el servidor de pagos');
+          setApiPayments(null);
+        })
+        .finally(() => setLoading(false));
+    } else {
+      setApiPayments(null);
+      setApiSummary(null);
+    }
+  };
+
+  useEffect(() => {
+    fetchApiPayments();
+  }, [filters, channelFilter, reconciledFilter, searchTerm]);
+
   const payments = storage.getPayments();
 
   // Filtrado
   const filteredPayments = useMemo(() => {
+    if (apiPayments) {
+      return apiPayments;
+    }
     return payments.filter(pay => {
       // Filtros globales
       if (filters.period !== 'todos' && pay.period !== filters.period) return false;
@@ -55,12 +94,23 @@ export const Payments: React.FC = () => {
       }
       return true;
     });
-  }, [payments, filters, channelFilter, reconciledFilter, searchTerm]);
+  }, [apiPayments, payments, filters, channelFilter, reconciledFilter, searchTerm]);
 
   // Sumatorias
   const totalAmount = useMemo(() => {
+    if (apiSummary) return apiSummary.totalAmount;
     return filteredPayments.reduce((acc, p) => acc + p.amount, 0);
-  }, [filteredPayments]);
+  }, [apiSummary, filteredPayments]);
+
+  const reconciledCount = useMemo(() => {
+    if (apiSummary) return apiSummary.reconciledCount;
+    return filteredPayments.filter(p => p.reconciled).length;
+  }, [apiSummary, filteredPayments]);
+
+  const unconciledCount = useMemo(() => {
+    if (apiSummary) return apiSummary.unmatchedCount;
+    return filteredPayments.filter(p => !p.reconciled).length;
+  }, [apiSummary, filteredPayments]);
 
   const handleExportCSV = () => {
     let csv = 'id_pago,dni_cliente,cliente,cartera,fecha_pago,canal,nro_operacion,monto_pen,vinculado_pdp,conciliado\n';
@@ -79,7 +129,7 @@ export const Payments: React.FC = () => {
             Pagos
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Recaudación bancaria y conciliación de abonos
+            RecaudaciÃ³n bancaria y conciliaciÃ³n de abonos
           </p>
         </div>
 
@@ -95,6 +145,15 @@ export const Payments: React.FC = () => {
 
       {/* Filter Bar */}
       <FilterBar />
+
+      {apiError && (
+        <div className="p-3 bg-rose-50 border border-rose-200 text-xs text-rose-800 rounded-xl flex items-center justify-between">
+          <span>{apiError}</span>
+          <Button size="sm" variant="outline" onClick={fetchApiPayments}>
+            Reintentar
+          </Button>
+        </div>
+      )}
 
       {/* Summation Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -142,7 +201,7 @@ export const Payments: React.FC = () => {
             <div>
               <CardTitle>Transacciones Registradas ({filteredPayments.length})</CardTitle>
               <CardDescription>
-                Auditoría de número de operación bancaria y conciliación
+                AuditorÃ­a de nÃºmero de operaciÃ³n bancaria y conciliaciÃ³n
               </CardDescription>
             </div>
 
@@ -157,13 +216,13 @@ export const Payments: React.FC = () => {
                   <option value="BCP">BCP</option>
                   <option value="BBVA">BBVA</option>
                   <option value="Interbank">Interbank</option>
-                  <option value="Banco de la Nación">Banco de la Nación</option>
+                  <option value="Banco de la NaciÃ³n">Banco de la NaciÃ³n</option>
                 </Select>
               </div>
 
               <div className="w-full sm:w-64">
                 <Input
-                  placeholder="Buscar por cliente, DNI u operación..."
+                  placeholder="Buscar por cliente, DNI u operaciÃ³n..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   leftIcon={<Search className="w-4 h-4" />}
@@ -177,7 +236,7 @@ export const Payments: React.FC = () => {
           {filteredPayments.length === 0 ? (
             <EmptyState
               title="No se encontraron pagos"
-              description="No hay abonos bancarios que coincidan con los filtros y término de búsqueda."
+              description="No hay abonos bancarios que coincidan con los filtros y tÃ©rmino de bÃºsqueda."
               actionLabel="Limpiar Filtros"
               onAction={() => {
                 setSearchTerm('');
@@ -193,10 +252,10 @@ export const Payments: React.FC = () => {
                     <th className="py-3 px-4">Fecha de Pago</th>
                     <th className="py-3 px-4">Cliente / DNI</th>
                     <th className="py-3 px-4">Canal Bancario</th>
-                    <th className="py-3 px-4 font-mono">N° Operación</th>
+                    <th className="py-3 px-4 font-mono">NÂ° OperaciÃ³n</th>
                     <th className="py-3 px-4 text-right">Monto (PEN)</th>
-                    <th className="py-3 px-4 text-center">Asociación PDP</th>
-                    <th className="py-3 px-4 text-center">Estado Conciliación</th>
+                    <th className="py-3 px-4 text-center">AsociaciÃ³n PDP</th>
+                    <th className="py-3 px-4 text-center">Estado ConciliaciÃ³n</th>
                     <th className="py-3 px-4 text-center">Ficha</th>
                   </tr>
                 </thead>
@@ -235,7 +294,7 @@ export const Payments: React.FC = () => {
                         {pay.reconciled ? (
                           <Badge variant="success" size="sm">Conciliado</Badge>
                         ) : (
-                          <Badge variant="warning" size="sm">Pendiente Auditoría</Badge>
+                          <Badge variant="warning" size="sm">Pendiente AuditorÃ­a</Badge>
                         )}
                       </td>
                       <td className="py-3 px-4 text-center">
