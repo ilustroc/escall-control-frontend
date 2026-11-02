@@ -233,8 +233,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       >
         {/* Brand Header */}
         <div className="h-16 flex items-center justify-between px-5 border-b border-white/10 bg-[#001A8A]">
-          <div className="flex items-center gap-2">
-            <EscallLogo variant="white" className="h-7" />
+          <div className="flex items-center">
+            <EscallLogo variant="white" className="h-8" />
           </div>
 
           <button

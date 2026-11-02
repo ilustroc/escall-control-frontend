@@ -21,8 +21,8 @@ export const Home: React.FC = () => {
     <div className="min-h-screen bg-[#F4F6F9] flex flex-col justify-between font-sans">
       {/* Top Navbar */}
       <nav className="h-16 bg-[#0022AC] px-6 lg:px-12 flex items-center justify-between border-b border-[#001A8A]">
-        <div className="flex items-center gap-3">
-          <EscallLogo variant="white" className="h-7" />
+        <div className="flex items-center">
+          <EscallLogo variant="white" className="h-8" />
         </div>
 
         <div>

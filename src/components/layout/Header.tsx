@@ -54,7 +54,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
           </button>
 
           <div className="lg:hidden flex items-center">
-            <EscallLogo variant="color" className="h-6" showBadge={false} />
+            <EscallLogo variant="color" className="h-7" />
           </div>
 
           {/* Operational status cutoff */}
