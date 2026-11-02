@@ -26,6 +26,30 @@ import {
   CartesianGrid,
 } from 'recharts';
 
+const chartTooltipProps = {
+  contentStyle: {
+    backgroundColor: '#FFFFFF',
+    border: '1px solid #CBD5E1',
+    borderRadius: '8px',
+    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
+    padding: '8px 12px',
+    fontSize: '12px',
+  },
+  itemStyle: {
+    color: '#0F172A',
+    fontSize: '12px',
+    fontWeight: 500,
+    paddingTop: '2px',
+    paddingBottom: '2px',
+  },
+  labelStyle: {
+    color: '#0F172A',
+    fontSize: '12px',
+    fontWeight: 700,
+    marginBottom: '4px',
+  },
+};
+
 export const Monitor: React.FC = () => {
   const { filters } = useFilters();
   const [selectedDay, setSelectedDay] = useState<string>('2026-11-02');
@@ -213,9 +237,7 @@ export const Monitor: React.FC = () => {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                 <XAxis dataKey="hora" tick={{ fontSize: 11, fill: '#64748B' }} />
                 <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                />
+                <Tooltip {...chartTooltipProps} />
                 <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
                 <Bar dataKey="cd" name="Contacto Directo (CD)" fill="#0035C8" stackId="a" radius={[0, 0, 0, 0]} />
                 <Bar dataKey="ci" name="Contacto Indirecto (CI)" fill="#F59E0B" stackId="a" radius={[0, 0, 0, 0]} />

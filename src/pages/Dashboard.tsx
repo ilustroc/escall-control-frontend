@@ -37,6 +37,30 @@ import {
   CartesianGrid,
 } from 'recharts';
 
+const chartTooltipProps = {
+  contentStyle: {
+    backgroundColor: '#FFFFFF',
+    border: '1px solid #CBD5E1',
+    borderRadius: '8px',
+    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
+    padding: '8px 12px',
+    fontSize: '12px',
+  },
+  itemStyle: {
+    color: '#0F172A',
+    fontSize: '12px',
+    fontWeight: 500,
+    paddingTop: '2px',
+    paddingBottom: '2px',
+  },
+  labelStyle: {
+    color: '#0F172A',
+    fontSize: '12px',
+    fontWeight: 700,
+    marginBottom: '4px',
+  },
+};
+
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { filters } = useFilters();
@@ -426,7 +450,7 @@ export const Dashboard: React.FC = () => {
                     <XAxis dataKey="hora" tick={{ fontSize: 11, fill: '#64748B' }} />
                     <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
+                      {...chartTooltipProps}
                       formatter={(val: any, name: any) => [val, name === 'gestiones' ? 'Total Gestiones' : 'Contacto Directo (CD)']}
                     />
                     <Area type="monotone" dataKey="gestiones" stroke="#0035C8" strokeWidth={2} fillOpacity={1} fill="url(#colorGestiones)" />
@@ -476,9 +500,7 @@ export const Dashboard: React.FC = () => {
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                    />
+                    <Tooltip {...chartTooltipProps} />
                     <Legend verticalAlign="bottom" height={36} iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
                   </PieChart>
                 </ResponsiveContainer>
@@ -529,9 +551,7 @@ export const Dashboard: React.FC = () => {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                   <XAxis dataKey="dia" tick={{ fontSize: 11, fill: '#64748B' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                  />
+                  <Tooltip {...chartTooltipProps} />
                   <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
                   <Bar dataKey="gestiones" name="Total Gestiones" fill="#0035C8" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="contactoDirecto" name="Contactos Directos (CD)" fill="#10A66A" radius={[4, 4, 0, 0]} />
@@ -566,9 +586,7 @@ export const Dashboard: React.FC = () => {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                  />
+                  <Tooltip {...chartTooltipProps} />
                   <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
                   <Bar dataKey="asignados" name="Clientes Asignados" fill="#94A3B8" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="gestionados" name="Clientes Gestionados" fill="#0035C8" radius={[4, 4, 0, 0]} />
