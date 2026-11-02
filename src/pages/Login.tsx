@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { UserRole } from '../types';
 import {
   Lock,
   Mail,
   Eye,
   EyeOff,
   ArrowRight,
-  ShieldCheck,
   AlertCircle,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
@@ -24,8 +22,8 @@ export const Login: React.FC = () => {
     }
   }, [isAuthenticated, navigate]);
 
-  const [email, setEmail] = useState('supervisor@escall.pe');
-  const [password, setPassword] = useState('Demo2026*');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -55,18 +53,6 @@ export const Login: React.FC = () => {
         setError(result.error || 'Credenciales no válidas.');
       }
     }, 400);
-  };
-
-  const selectDemoRole = (role: UserRole) => {
-    const emailMap: Record<UserRole, string> = {
-      supervisor: 'supervisor@escall.pe',
-      analista: 'analista@escall.pe',
-      administrador: 'admin@escall.pe',
-      asesor: 'asesor@escall.pe',
-    };
-    setEmail(emailMap[role]);
-    setPassword('Demo2026*');
-    setError(null);
   };
 
   return (
@@ -146,55 +132,6 @@ export const Login: React.FC = () => {
               </Button>
             </div>
           </form>
-
-          {/* Quick Access by Role */}
-          <div className="mt-6 pt-6 border-t border-slate-100">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#0035C8]" />
-                Accesos por perfil
-              </span>
-              <span className="text-[10px] text-slate-400">Clic para cargar</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => selectDemoRole('supervisor')}
-                className="p-2 text-left rounded-lg border border-slate-200 hover:border-[#0035C8] hover:bg-blue-50/40 transition-colors"
-              >
-                <div className="font-semibold text-slate-800">Supervisor</div>
-                <div className="text-[10px] text-slate-500 truncate">supervisor@escall.pe</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => selectDemoRole('analista')}
-                className="p-2 text-left rounded-lg border border-slate-200 hover:border-[#0035C8] hover:bg-blue-50/40 transition-colors"
-              >
-                <div className="font-semibold text-slate-800">Analista</div>
-                <div className="text-[10px] text-slate-500 truncate">analista@escall.pe</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => selectDemoRole('asesor')}
-                className="p-2 text-left rounded-lg border border-slate-200 hover:border-[#0035C8] hover:bg-blue-50/40 transition-colors"
-              >
-                <div className="font-semibold text-slate-800">Asesor</div>
-                <div className="text-[10px] text-slate-500 truncate">asesor@escall.pe</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => selectDemoRole('administrador')}
-                className="p-2 text-left rounded-lg border border-slate-200 hover:border-[#0035C8] hover:bg-blue-50/40 transition-colors"
-              >
-                <div className="font-semibold text-slate-800">Administrador</div>
-                <div className="text-[10px] text-slate-500 truncate">admin@escall.pe</div>
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Security badge */}
