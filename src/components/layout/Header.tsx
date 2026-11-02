@@ -43,8 +43,8 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
   return (
     <>
       <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
-        {/* Left: Mobile hamburger & System Status */}
-        <div className="flex items-center gap-3">
+        {/* Left: Mobile hamburger, Brand Logo & System Status */}
+        <div className="flex items-center gap-3 sm:gap-4">
           <button
             onClick={onMenuToggle}
             className="lg:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0035C8]"
@@ -53,12 +53,13 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
             <Menu className="w-5 h-5" />
           </button>
 
-          <div className="lg:hidden flex items-center">
-            <EscallLogo variant="color" className="h-7" />
+          {/* Official ESCALL logo visible on both desktop and mobile */}
+          <div className="flex items-center">
+            <EscallLogo variant="color" className="h-7 sm:h-8" />
           </div>
 
           {/* Operational status cutoff */}
-          <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600">
+          <div className="hidden lg:flex items-center gap-2 px-3 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600">
             <Clock className="w-3.5 h-3.5 text-slate-500" />
             <span className="font-medium text-slate-700">{parameters.dataCutoffLabel}</span>
           </div>
