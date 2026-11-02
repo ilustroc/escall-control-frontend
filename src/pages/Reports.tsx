@@ -98,9 +98,9 @@ export const Reports: React.FC = () => {
         csv += `"Contactos Indirectos (CI)",${metrics.ciCount},"${metrics.ciPercent}% del total"\n`;
         csv += `"No Contacto (NC)",${metrics.ncCount},"${metrics.ncPercent}% del total"\n`;
         csv += `"Promesas de Pago (PDP)",${metrics.pdpCount},"Monto: S/ ${metrics.pdpTotalAmount}"\n`;
-        csv += `"Tasa de Cumplimiento PDP","${metrics.pdpComplianceRate}%","PDPs Cumplidas / Evaluables"\n`;
+        csv += `"Tasa de Cumplimiento PDP","${metrics.pdpComplianceRate}%","PDPs Cumplidas / Exigibles"\n`;
         csv += `"Monto Recaudado en Soles","S/ ${metrics.totalPaidAmount.toFixed(2)}","Abonos registrados en periodo"\n`;
-        csv += `"Corte de Información","${parameters.dataCutoffLabel}","Demostrativo"\n`;
+        csv += `"Corte de Información","${parameters.dataCutoffLabel}","Validado"\n`;
       } else if (reportType === 'gestiones') {
         csv = 'ID,DNI,CLIENTE,ASESOR,CARTERA,FECHA_HORA,TIPO_CONTACTO,TIPIFICACION,CANAL,DURACION_SEG\n';
         filteredData.forEach((i: any) => {
@@ -140,10 +140,10 @@ export const Reports: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Generador de Reportes Operativos y Ejecutivos
+            Reportes
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Previsualización previa a la exportación con coherencia de filtros y marcas de corte
+            Generación y exportación de indicadores y bitácoras operativas
           </p>
         </div>
 
@@ -163,7 +163,7 @@ export const Reports: React.FC = () => {
             isLoading={isExporting}
             leftIcon={<Download className="w-4 h-4" />}
           >
-            Descargar en CSV
+            Exportar CSV
           </Button>
         </div>
       </div>
@@ -272,7 +272,7 @@ export const Reports: React.FC = () => {
                     <tr>
                       <td className="py-2.5 px-4 font-semibold text-slate-800">Cumplimiento de Promesas</td>
                       <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-600">{formatPercent(metrics.pdpComplianceRate)}</td>
-                      <td className="py-2.5 px-4 text-slate-500">PDP cumplidas / Evaluables</td>
+                      <td className="py-2.5 px-4 text-slate-500">PDP cumplidas / Exigibles</td>
                     </tr>
                   </tbody>
                 </table>

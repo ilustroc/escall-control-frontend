@@ -120,12 +120,12 @@ export const Customers: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            {isAsesor ? 'Mis Clientes Asignados' : 'Directorio de Clientes de Cobranza'}
+            {isAsesor ? 'Mis clientes' : 'Clientes'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {isAsesor
-              ? 'Listado de deudores asignados a tu cartera, búsqueda por DNI/nombre y estado de atención'
-              : 'Buscador consolidado, asignaciones vigentes y trazabilidad de contacto'}
+              ? 'Cartera asignada y estado de gestión'
+              : 'Directorio de deudores y estado de gestión'}
           </p>
         </div>
 
@@ -135,21 +135,21 @@ export const Customers: React.FC = () => {
           onClick={handleExportCSV}
           leftIcon={<Download className="w-4 h-4" />}
         >
-          Exportar Lista (CSV)
+          Exportar CSV
         </Button>
       </div>
 
-      {/* Flujo A Alert: banner si viene filtrado por Sin Gestión */}
+      {/* Banner si viene filtrado por Sin Gestión */}
       {managementFilter === 'sin_gestion' && (
         <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between gap-3 text-xs text-rose-900 animate-in fade-in">
           <div className="flex items-center gap-2.5">
             <UserX className="w-5 h-5 text-rose-600 shrink-0" />
             <div>
               <span className="font-bold text-rose-950 block">
-                Filtro Activo de Flujo A: Clientes Asignados Sin Gestión
+                Filtro activo: Clientes sin gestión
               </span>
               <span>
-                Mostrando {filteredCustomers.length} clientes que no registran ningún intento de contacto en el periodo {filters.period}.
+                {filteredCustomers.length} clientes sin registro de contacto en el periodo {filters.period}.
               </span>
             </div>
           </div>

@@ -1,19 +1,20 @@
 # ESCALL CONTROL — CHECKLIST DE PROGRESO Y CUMPLIMIENTO POR FASES
-**Proyecto Académico:** Interacción Hombre-Máquina (IHM) — UTP  
-**Versión:** 1.0 · Noviembre de 2026  
+**Sistema:** ESCALL Control · ESCALL Perú  
+**Versión:** 1.2 · Noviembre de 2026  
 
 ---
 
 ## Estado Global de Cumplimiento
 
 | Fase | Alcance | Estado | Evidencia y Validación |
-| :--- | :--- | :---: | :--- |
+| :--- | :--- | :--- | :--- |
 | **Fase 0** | Diagnóstico técnico, dependencias y arquitectura base. | **IMPLEMENTADO** | Stack React 19 + TypeScript + Vite + Tailwind CSS v4 + Lucide + Recharts + PapaParse configurado y compilando limpiamente (`npm run build`). |
-| **Fase 1** | Experiencia base: Design System, Layout, Roles, Login y Dashboard. | **IMPLEMENTADO** | Paleta corporativa `#102A43` y `#2563EB`, navegación lateral agrupada, selector rápido de perfiles demo, KPIs reales con tooltips y gráficos interactivos. |
+| **Fase 1** | Experiencia base: Design System, Layout, Roles, Login y Dashboard. | **IMPLEMENTADO** | Paleta corporativa ESCALL Perú (`#0035C8`, `#0022AC`), navegación lateral, selector de perfiles, KPIs con tooltips y gráficos interactivos. |
 | **Fase 2** | Flujos prioritarios: Clientes 360°, Asesores, Gestiones, Promesas, Pagos y Alertas. | **IMPLEMENTADO** | Flujo A (Sin Gestión -> Ficha 360°), Flujo C (Alertas -> PDP Vencidas -> Cliente), Ficha unificada `/clientes/:id` con historial cronológico. |
 | **Fase 3** | Asistente de importación (Wizard), calidad de datos y reportes. | **IMPLEMENTADO** | Flujo B (Wizard en 6 pasos, detección de errores fila/columna, descarga de observaciones), Flujo D (Previsualización y exportación CSV de reportes). |
 | **Fase 4** | Calidad, accesibilidad WCAG 2.2 AA, responsive y pruebas automáticas. | **IMPLEMENTADO** | Pruebas unitarias aprobadas, guiones de usabilidad documentados en `docs/`. |
 | **Fase 5** | Unificación de Administrador y Gerencia; Implementación del Rol Asesor con aislamiento estricto. | **IMPLEMENTADO** | Gerencia unificada en Administrador; rol Asesor implementado con Dashboard personal, Mis Clientes, Mis Gestiones, Mis Promesas y Mis Alertas acotadas a su cartera; 19 pruebas con Vitest aprobadas. |
+| **Fase 6** | Identidad corporativa oficial de ESCALL Perú y optimización de UX Writing. | **IMPLEMENTADO** | Integración del logotipo oficial de ESCALL Perú (variantes color y blanco), paleta cromática (`#0035C8`, `#0022AC`, `#0048E5`, `#BCBCBC`), depuración total de textos académicos o de demo, y lenguaje directo y operativo en todas las pantallas. |
 
 ---
 

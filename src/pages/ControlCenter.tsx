@@ -60,12 +60,12 @@ export const ControlCenter: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Centro de Control de Procesos
+              Centro de control
             </h1>
-            <Badge variant="neutral">Staging & Ingesta</Badge>
+            <Badge variant="neutral">Staging</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Supervisión del estado del pipeline, orígenes de datos, última ingesta y bitácoras de validación
+            Supervisión del pipeline de datos y bitácoras de validación
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export const ControlCenter: React.FC = () => {
             onClick={() => navigate('/historial-cargas')}
             leftIcon={<FileSpreadsheet className="w-4 h-4" />}
           >
-            Historial de Cargas
+            Historial
           </Button>
           {isAnalystOrAdmin && (
             <Button
@@ -85,7 +85,7 @@ export const ControlCenter: React.FC = () => {
               onClick={() => navigate('/cargas')}
               leftIcon={<Server className="w-4 h-4" />}
             >
-              Nueva Importación
+              Nueva importación
             </Button>
           )}
         </div>
@@ -99,26 +99,26 @@ export const ControlCenter: React.FC = () => {
         </div>
       )}
 
-      {/* Honest architecture badge */}
+      {/* Integration status banner */}
       <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="p-2.5 bg-blue-50 text-blue-600 rounded-lg shrink-0 mt-0.5">
+          <div className="p-2.5 bg-blue-50 text-[#0035C8] rounded-lg shrink-0 mt-0.5">
             <Database className="w-5 h-5" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-800">
-              Estado de la Integración con Fuentes Externas
+              Pipeline de datos operativo
             </h3>
             <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-              <strong>Sin integración operativa con Gesthor.</strong> La plataforma opera en modalidad de importaciones manuales asistidas con validación previa en staging.
+              Importación periódica de lotes con validación previa de consistencia en staging.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <div className="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-medium flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            <span>Modo Asistido (Manual CSV)</span>
+          <div className="px-3 py-1.5 rounded-lg bg-blue-50 text-[#0035C8] border border-blue-200 font-medium flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#0035C8]" />
+            <span>Staging operativo</span>
           </div>
         </div>
       </div>

@@ -76,10 +76,10 @@ export const Payments: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Registro y Conciliación de Pagos
+            Pagos
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Recaudación bancaria, cruce con compromisos de pago e imputación contable demostrativa
+            Recaudación bancaria y conciliación de abonos
           </p>
         </div>
 
@@ -89,7 +89,7 @@ export const Payments: React.FC = () => {
           onClick={handleExportCSV}
           leftIcon={<Download className="w-4 h-4" />}
         >
-          Exportar Pagos (CSV)
+          Exportar CSV
         </Button>
       </div>
 

@@ -10,7 +10,6 @@ import {
   ArrowRight,
   ShieldCheck,
   AlertCircle,
-  HelpCircle,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -65,33 +64,22 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F6FA] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        {/* Brand */}
-        <div className="flex items-center justify-center gap-3 mb-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white font-extrabold text-xl shadow-md">
-            EC
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-extrabold text-slate-900 text-2xl tracking-tight">ESCALL</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200">
-                Control
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">Monitoreo de Cobranzas · Versión 1.0</p>
+    <div className="min-h-screen bg-[#F4F6F9] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
+        {/* Brand Logo */}
+        <div className="flex flex-col items-center justify-center mb-6">
+          <img
+            src="/escall-logo.png"
+            alt="ESCALL Perú"
+            className="h-12 w-auto object-contain mb-3"
+          />
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[#0035C8] text-xs font-semibold">
+            <span>Sistema Interno de Cobranzas</span>
           </div>
         </div>
-
-        <h2 className="text-center text-xl font-bold tracking-tight text-slate-800">
-          Acceso al Sistema Interno
-        </h2>
-        <p className="mt-1 text-center text-xs text-slate-500">
-          Uso restringido para personal autorizado de cobranzas
-        </p>
       </div>
 
-      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
         <div className="bg-white py-8 px-6 shadow-sm rounded-2xl border border-slate-200 sm:px-10">
           {error && (
             <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-800">
@@ -103,7 +91,7 @@ export const Login: React.FC = () => {
           <form className="space-y-4" onSubmit={handleSubmit} noValidate>
             <div>
               <Input
-                label="Correo Electrónico Corporativo"
+                label="Correo corporativo"
                 type="email"
                 id="email"
                 required
@@ -148,17 +136,17 @@ export const Login: React.FC = () => {
                 isLoading={isLoading}
                 rightIcon={<ArrowRight className="w-4 h-4" />}
               >
-                Ingresar a la Plataforma
+                Iniciar sesión
               </Button>
             </div>
           </form>
 
-          {/* Quick Demo Switcher inside Login */}
+          {/* Quick Access by Role */}
           <div className="mt-6 pt-6 border-t border-slate-100">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-                Cuentas de Demostración IHM
+                <ShieldCheck className="w-3.5 h-3.5 text-[#0035C8]" />
+                Accesos por perfil
               </span>
               <span className="text-[10px] text-slate-400">Clic para cargar</span>
             </div>
@@ -167,7 +155,7 @@ export const Login: React.FC = () => {
               <button
                 type="button"
                 onClick={() => selectDemoRole('supervisor')}
-                className="p-2 text-left rounded-lg border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50 transition-colors"
+                className="p-2 text-left rounded-lg border border-slate-200 hover:border-[#0035C8] hover:bg-blue-50/40 transition-colors"
               >
                 <div className="font-semibold text-slate-800">Supervisor</div>
                 <div className="text-[10px] text-slate-500 truncate">supervisor@escall.pe</div>
@@ -176,7 +164,7 @@ export const Login: React.FC = () => {
               <button
                 type="button"
                 onClick={() => selectDemoRole('analista')}
-                className="p-2 text-left rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 transition-colors"
+                className="p-2 text-left rounded-lg border border-slate-200 hover:border-[#0035C8] hover:bg-blue-50/40 transition-colors"
               >
                 <div className="font-semibold text-slate-800">Analista</div>
                 <div className="text-[10px] text-slate-500 truncate">analista@escall.pe</div>
@@ -185,7 +173,7 @@ export const Login: React.FC = () => {
               <button
                 type="button"
                 onClick={() => selectDemoRole('asesor')}
-                className="p-2 text-left rounded-lg border border-slate-200 hover:border-amber-300 hover:bg-amber-50/50 transition-colors"
+                className="p-2 text-left rounded-lg border border-slate-200 hover:border-[#0035C8] hover:bg-blue-50/40 transition-colors"
               >
                 <div className="font-semibold text-slate-800">Asesor</div>
                 <div className="text-[10px] text-slate-500 truncate">asesor@escall.pe</div>
@@ -194,7 +182,7 @@ export const Login: React.FC = () => {
               <button
                 type="button"
                 onClick={() => selectDemoRole('administrador')}
-                className="p-2 text-left rounded-lg border border-slate-200 hover:border-purple-300 hover:bg-purple-50/50 transition-colors"
+                className="p-2 text-left rounded-lg border border-slate-200 hover:border-[#0035C8] hover:bg-blue-50/40 transition-colors"
               >
                 <div className="font-semibold text-slate-800">Administrador</div>
                 <div className="text-[10px] text-slate-500 truncate">admin@escall.pe</div>
@@ -203,11 +191,10 @@ export const Login: React.FC = () => {
           </div>
         </div>
 
-        {/* Note on environment */}
+        {/* Security badge */}
         <div className="mt-4 text-center">
-          <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>Los datos son ficticios y corresponden a la versión evaluable del curso.</span>
+          <p className="text-[11px] text-slate-400">
+            ESCALL Perú · Acceso restringido a personal autorizado
           </p>
         </div>
       </div>

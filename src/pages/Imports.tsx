@@ -169,12 +169,12 @@ export const Imports: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Asistente de Carga de Información (Wizard)
+              Carga de archivos
             </h1>
-            <Badge variant="default">Flujo UX Protagonista</Badge>
+            <Badge variant="default">Validación previa</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Ingesta controlada con vista previa, validación fila por fila, aislamiento en staging y bitácora de observaciones
+            Ingesta de lotes con validación fila por fila y detección de observaciones
           </p>
         </div>
 
@@ -184,7 +184,7 @@ export const Imports: React.FC = () => {
           onClick={() => navigate('/historial-cargas')}
           leftIcon={<FileSpreadsheet className="w-4 h-4" />}
         >
-          Ver Historial de Cargas
+          Historial de cargas
         </Button>
       </div>
 
@@ -310,9 +310,9 @@ export const Imports: React.FC = () => {
         <Card className="max-w-2xl mx-auto">
           <CardHeader>
             <div>
-              <CardTitle>Paso 2: Adjunta el Archivo CSV o Prueba un Ejemplo</CardTitle>
+              <CardTitle>Paso 2: Adjunta el Archivo CSV</CardTitle>
               <CardDescription>
-                Puedes cargar tu archivo CSV local o utilizar uno de nuestros archivos demostrativos
+                Carga tu archivo CSV local o utiliza una muestra de prueba
               </CardDescription>
             </div>
           </CardHeader>
@@ -340,14 +340,14 @@ export const Imports: React.FC = () => {
               </label>
             </div>
 
-            {/* Acciones de Demostración IHM */}
+            {/* Archivos muestra de validación */}
             <div className="p-4 bg-slate-100/70 rounded-xl border border-slate-200">
               <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-2 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                Demostración Rápida para el Evaluador / Docente
+                <Sparkles className="w-3.5 h-3.5 text-[#0035C8]" />
+                Archivos muestra para validación
               </span>
               <p className="text-xs text-slate-600 mb-3">
-                No necesitas crear un CSV manualmente. Puedes probar directamente uno de estos dos casos:
+                Puedes verificar el motor de validación con datos muestra:
               </p>
 
               <div className="flex flex-col sm:flex-row gap-2">
@@ -358,7 +358,7 @@ export const Imports: React.FC = () => {
                   onClick={() => handleLoadDemoFile('valido')}
                   leftIcon={<CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                 >
-                  Cargar Ejemplo 100% Válido
+                  Cargar muestra válida
                 </Button>
 
                 <Button
@@ -368,7 +368,7 @@ export const Imports: React.FC = () => {
                   onClick={() => handleLoadDemoFile('con_errores')}
                   leftIcon={<AlertTriangle className="w-4 h-4 text-amber-600" />}
                 >
-                  Cargar Ejemplo con Errores
+                  Cargar muestra con observaciones
                 </Button>
               </div>
             </div>

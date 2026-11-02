@@ -133,12 +133,12 @@ export const Interactions: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            {isAsesor ? 'Mis Gestiones de Cobranza' : 'Bitácora de Gestiones de Cobranza'}
+            {isAsesor ? 'Mis gestiones' : 'Gestiones'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {isAsesor
-              ? 'Historial de llamadas telefónicas, tipificaciones y productividad individual'
-              : 'Registro cronológico de contactos telefónicos, mensajes y tipificaciones operativas'}
+              ? 'Historial de llamadas y tipificaciones'
+              : 'Registro cronológico de contactos y tipificaciones'}
           </p>
         </div>
 
@@ -148,7 +148,7 @@ export const Interactions: React.FC = () => {
           onClick={handleExportCSV}
           leftIcon={<Download className="w-4 h-4" />}
         >
-          Exportar Lista (CSV)
+          Exportar CSV
         </Button>
       </div>
 

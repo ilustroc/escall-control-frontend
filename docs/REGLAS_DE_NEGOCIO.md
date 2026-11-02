@@ -1,7 +1,7 @@
 # ESCALL CONTROL — REGLAS DE NEGOCIO E INDICADORES OPERATIVOS
-**Proyecto Académico:** Interacción Hombre-Máquina (IHM) — UTP  
-**Fuente Base:** Anexo B de la Especificación de Proyecto  
-**Versión:** 1.0 · Noviembre de 2026  
+**Sistema:** ESCALL Control · ESCALL Perú  
+**Fuente Base:** Reglas de Negocio Operacionales  
+**Versión:** 1.2 · Noviembre de 2026  
 
 ---
 
@@ -19,7 +19,7 @@
 - **Fórmula:**  
   $$\text{Intensidad} = \frac{\text{Total de Gestiones Realizadas}}{\text{Clientes Únicos Gestionados}}$$
 - **Significado:** Promedio de intentos y comunicaciones realizadas sobre cada cliente que recibió al menos un contacto.
-- **Denominador adoptado:** El informe propone como denominador *Clientes Únicos Gestionados*. (*Nota de IHM: se documenta como hipótesis de implementación a validar frente a la alternativa de Clientes Asignados*).
+- **Denominador adoptado:** *Clientes Únicos Gestionados* con al menos una gestión en el periodo.
 - **Control de excepciones:** Si $\text{Clientes Gestionados} = 0$, retorna `0.0`.
 - **Umbral de baja intensidad:** $< 2.0$ gestiones por cliente gestionado.
 

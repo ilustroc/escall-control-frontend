@@ -1,13 +1,13 @@
-# ESCALL CONTROL — GUIONES Y PLAN DE PRUEBAS DE USABILIDAD (IHM)
-**Curso:** Interacción Hombre-Máquina (IHM) — UTP  
-**Versión:** 1.0 · Noviembre de 2026  
-**Objetivo de Evaluación:** Medir la efectividad, eficiencia y satisfacción percibida en las tareas clave del sistema mediante observación directa y métricas cuantitativas.
+# ESCALL CONTROL — GUIONES Y PLAN DE PRUEBAS DE USABILIDAD
+**Sistema:** ESCALL Control · ESCALL Perú  
+**Versión:** 1.2 · Noviembre de 2026  
+**Objetivo de Evaluación:** Medir la efectividad, eficiencia y satisfacción en las tareas operativas clave del sistema.
 
 ---
 
 ## 1. Metodología de Evaluación
 
-Las pruebas deben realizarse con usuarios representativos (o evaluadores docentes) siguiendo la metodología de **Pruebas de Usabilidad Moderadas**:
+Las pruebas deben realizarse con usuarios representativos del área de cobranzas siguiendo la metodología de **Pruebas de Usabilidad Moderadas**:
 - **Protocolo Think-Aloud (Pensamiento en voz alta):** El participante verbaliza sus dudas, expectativas y razonamientos mientras interactúa con la interfaz.
 - **Sin asistencia previa:** El evaluador no debe intervenir salvo bloqueo total del participante.
 - **Métricas a registrar por tarea:**
@@ -98,11 +98,11 @@ Las pruebas deben realizarse con usuarios representativos (o evaluadores docente
 
 | Participante | Rol / Perfil | Tarea Evaluada | Éxito (1-3) | Tiempo (seg) | Errores cometidos | Dificultad SEQ (1-5) | Comentarios / Dudas expresadas |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| *Ej. Docente 1* | Supervisor | Tarea 1 (Sin Gestión) | | | | | |
-| *Ej. Docente 1* | Supervisor | Tarea 2 (Ficha 360°) | | | | | |
-| *Ej. Docente 2* | Analista | Tarea 3 (Wizard Carga) | | | | | |
-| *Ej. Docente 2* | Administrador | Tarea 4 (Reporte) | | | | | |
-| *Ej. Docente 3* | Asesor | Tarea 5 (Aislamiento Cartera) | | | | | |
+| *Usuario 1* | Supervisor | Tarea 1 (Sin Gestión) | | | | | |
+| *Usuario 1* | Supervisor | Tarea 2 (Ficha 360°) | | | | | |
+| *Usuario 2* | Analista | Tarea 3 (Wizard Carga) | | | | | |
+| *Usuario 2* | Administrador | Tarea 4 (Reporte) | | | | | |
+| *Usuario 3* | Asesor | Tarea 5 (Aislamiento Cartera) | | | | | |
 
 *Escala de Éxito:* **1:** Éxito autónomo sin dudas · **2:** Éxito con vacilación menor · **3:** Fallo o abandono.  
 *Escala SEQ:* **1:** Muy difícil · **2:** Difícil · **3:** Neutral · **4:** Fácil · **5:** Muy fácil e intuitivo.

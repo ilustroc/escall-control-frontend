@@ -51,7 +51,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const users = storage.getUsers();
     const user = users.find(u => u.email.toLowerCase() === email.trim().toLowerCase());
     if (!user) {
-      return { success: false, error: 'Usuario no encontrado. Utilice las cuentas demostrativas.' };
+      return { success: false, error: 'Usuario no encontrado. Ingrese una cuenta autorizada.' };
     }
     if (user.status === 'inactivo') {
       return { success: false, error: 'El usuario se encuentra inactivo. Contacte al Administrador.' };

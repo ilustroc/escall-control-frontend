@@ -177,10 +177,10 @@ export const Advisors: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Rendimiento y Productividad por Asesor
+            Asesores
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Matriz de desempeño operativo, cobertura de cartera asignada y compromisos de pago
+            Productividad operativa, cobertura y compromisos por asesor
           </p>
         </div>
 
@@ -190,7 +190,7 @@ export const Advisors: React.FC = () => {
           onClick={handleExportCSV}
           leftIcon={<Download className="w-4 h-4" />}
         >
-          Exportar Tabla (CSV)
+          Exportar CSV
         </Button>
       </div>
 

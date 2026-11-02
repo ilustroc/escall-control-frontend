@@ -24,9 +24,9 @@ export const Button: React.FC<ButtonProps> = ({
   const baseStyles = 'inline-flex items-center justify-center font-medium rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none';
 
   const variantStyles = {
-    primary: 'bg-[#2563EB] hover:bg-blue-700 text-white shadow-sm focus:ring-blue-500 active:scale-[0.98]',
-    secondary: 'bg-[#102A43] hover:bg-slate-900 text-white shadow-sm focus:ring-slate-700 active:scale-[0.98]',
-    outline: 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-xs focus:ring-blue-500',
+    primary: 'bg-[#0035C8] hover:bg-[#0022AC] text-white shadow-sm focus:ring-[#0035C8] active:scale-[0.98]',
+    secondary: 'bg-[#0022AC] hover:bg-[#001A8A] text-white shadow-sm focus:ring-[#0022AC] active:scale-[0.98]',
+    outline: 'border border-[#BCBCBC] bg-white hover:bg-slate-50 text-slate-800 shadow-xs focus:ring-[#0035C8]',
     danger: 'bg-[#DC4040] hover:bg-red-700 text-white shadow-sm focus:ring-red-500 active:scale-[0.98]',
     ghost: 'hover:bg-slate-100 text-slate-700 focus:ring-slate-400',
     success: 'bg-[#10A66A] hover:bg-emerald-700 text-white shadow-sm focus:ring-emerald-500 active:scale-[0.98]',

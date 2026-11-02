@@ -38,10 +38,10 @@ export const FilterBar: React.FC = () => {
           </div>
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-              Filtros Operativos
+              Filtros
             </h4>
             <p className="text-[11px] text-slate-500">
-              Sincronizados en tiempo real con KPIs, gráficos y tablas
+              Periodo, cartera y asesor
             </p>
           </div>
         </div>

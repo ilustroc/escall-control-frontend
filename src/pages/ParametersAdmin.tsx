@@ -25,11 +25,11 @@ export const ParametersAdmin: React.FC = () => {
       coverageTargetPercent: 85.0,
       contactabilityTargetPercent: 35.0,
       lastCutoffDate: '2026-11-02 01:00:00',
-      dataCutoffLabel: 'Corte manual validado al 02/11/2026 01:00 (Staging Demostrativo)',
+      dataCutoffLabel: 'Corte operativo validado al 02/11/2026 01:00 (Staging ESCALL)',
     };
     setParams(defaults);
     storage.saveParameters(defaults);
-    setFeedback('Parámetros restablecidos a valores por defecto del informe.');
+    setFeedback('Parámetros restablecidos a valores por defecto.');
     setTimeout(() => setFeedback(null), 3000);
   };
 
@@ -40,12 +40,12 @@ export const ParametersAdmin: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Parámetros Operativos del Sistema
+              Parámetros
             </h1>
-            <Badge variant="default">Acceso Administrador</Badge>
+            <Badge variant="default">Administrador</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Configuración de umbrales de alerta, metas de cobertura y etiquetas de corte
+            Umbrales de alerta, metas operativas y configuración de corte
           </p>
         </div>
 
@@ -55,7 +55,7 @@ export const ParametersAdmin: React.FC = () => {
           onClick={handleResetDefaults}
           leftIcon={<RotateCcw className="w-4 h-4" />}
         >
-          Restablecer Valores Base
+          Restablecer valores
         </Button>
       </div>
 

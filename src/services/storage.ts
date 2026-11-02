@@ -293,7 +293,7 @@ class StorageService {
       coverageTargetPercent: 85.0,
       contactabilityTargetPercent: 35.0,
       lastCutoffDate: '2026-11-02 01:00:00',
-      dataCutoffLabel: 'Corte manual validado al 02/11/2026 01:00 (Staging Demostrativo)',
+      dataCutoffLabel: 'Corte operativo validado al 02/11/2026 01:00 (Staging ESCALL)',
     };
   }
 

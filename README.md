@@ -1,43 +1,56 @@
-# ESCALL Control — Sistema Web CRM para Monitoreo y Control de Cobranzas
+# ESCALL Control — Sistema de Monitoreo y Control de Cobranzas
 
-Plataforma web de monitoreo y control operacional de gestiones de cobranza diseñada para **ESCALL Perú**, desarrollada como proyecto de aplicación para el curso de **Interacción Hombre-Máquina (IHM)** de la Universidad Tecnológica del Perú (UTP).
+Plataforma web corporativa de gestión, monitoreo y control operacional de cobranzas diseñada para **ESCALL Perú**.
 
 ---
 
-## 1. Propósito y Contexto del Proyecto
+## 1. Propósito y Contexto Operativo
 
-En el escenario previo (**AS-IS**), los analistas de ESCALL Perú descargaban diariamente reportes de llamadas desde una plataforma externa (Gesthor), realizaban homologaciones y cruces manuales en múltiples archivos de Excel con asignaciones y pagos bancarios. Este proceso manual generaba retrasos en la entrega de indicadores, riesgo de errores en fórmulas, dependencia del criterio del analista y dificultad para detectar a tiempo clientes desatendidos o promesas de pago vencidas durante la jornada.
+En el modelo de operación previo (**AS-IS**), los analistas de ESCALL Perú descargaban reportes diarios de llamadas desde plataformas externas (Gesthor) y realizaban cruces manuales en múltiples hojas de cálculo con asignaciones de cartera y pagos bancarios. Este flujo manual generaba dispersión de versiones, demoras en el cálculo de indicadores y dificultad para auditar a tiempo clientes sin gestión o compromisos de pago vencidos durante la jornada.
 
-**ESCALL Control (TO-BE)** centraliza la información en un repositorio estructurado con pre-validación en staging, proporciona un asistente de importación (Wizard) con aislamiento de filas observadas, calcula indicadores operativos y ejecutivos transparentes (cobertura, intensidad, contactabilidad CD/CI/NC, cumplimiento de promesas) y ofrece una experiencia de usuario consistente, accesible y adaptable a 4 perfiles de trabajo.
+**ESCALL Control (TO-BE)** centraliza la operación en un repositorio estructurado con pre-validación en staging, proporciona un asistente de importación (Wizard) con aislamiento de observaciones fila por fila, calcula métricas operativas bajo fórmulas estandarizadas (cobertura, intensidad, contactabilidad CD/CI/NC, cumplimiento de promesas) y ofrece una experiencia adaptada a 4 perfiles operativos con aislamiento estricto de cartera para asesores.
 
 > [!NOTE]
-> **Delimitación de Alcance y Honestidad de Datos:**  
-> Esta versión académica **no** sustituye la telefonía de los asesores y **no** dispone de conexión directa en tiempo real con Gesthor. Opera con una base de datos demostrativa coherente (240 clientes peruanos, 10 asesores, 3 carteras en soles, llamadas y pagos) y un asistente de importaciones asistidas. En toda la interfaz se muestra de manera transparente la procedencia del dato: *"Corte manual validado al 02/11/2026 01:00 (Staging Demostrativo)"*.
+> **Modelo de Datos y Operación:**  
+> La plataforma opera en modalidad de importación de lotes con pre-validación de consistencia en staging (240 clientes, 10 asesores, 3 carteras en soles, gestiones y pagos conciliados). Toda la interfaz muestra de forma transparente el corte de datos activo: *"Corte operativo validado al 02/11/2026 01:00 (Staging ESCALL)"*.
 
 ---
 
-## 2. Stack Tecnológico
+## 2. Identidad Visual y Paleta Corporativa
+
+ESCALL Control adopta la identidad visual oficial de **ESCALL Perú**:
+
+- **Azul Principal (`#0035C8`):** Botones principales, estados activos, enlaces y series principales de gráficos.
+- **Azul Oscuro (`#0022AC`):** Barra lateral (Sidebar), cabeceras y elementos estructurales.
+- **Azul de Apoyo (`#0048E5`):** Estados de foco, acentos de interacción y resaltados.
+- **Gris Corporativo (`#BCBCBC`):** Bordes secundarios, divisores y barras de desplazamiento.
+- **Blanco (`#FFFFFF`):** Contenedores de tarjetas y fondos limpios de lectura.
+- **Negro / Texto Oscuro (`#111111`):** Tipografía de títulos y datos de máximo contraste.
+
+---
+
+## 3. Stack Tecnológico
 
 - **Frontend & Lógica:** React 19 + TypeScript + Vite.
-- **Estilos & Diseño:** Tailwind CSS v4 con paleta B2B accesible (WCAG 2.2 AA).
+- **Estilos & Diseño:** Tailwind CSS v4 con variables de tema corporativo `@theme` y accesibilidad WCAG 2.2 AA.
 - **Iconografía:** Lucide React.
-- **Gráficos Interactivos:** Recharts (Áreas horarias, Donut de contacto CD/CI/NC, Barras por cartera).
+- **Gráficos:** Recharts (Áreas horarias, Donut CD/CI/NC, Barras de productividad y carteras).
 - **Procesamiento de Archivos:** PapaParse para análisis y validación fila por fila de CSV.
-- **Persistencia Local:** `StorageService` con sincronización en `localStorage` y respaldo en memoria, con función de restablecimiento a valores iniciales de prueba en 1 clic.
+- **Persistencia Local:** `StorageService` con sincronización en `localStorage` y respaldo en memoria.
 - **Testing:** Vitest con pruebas unitarias de indicadores matemáticos, validación de archivos e idempotencia.
 
 ---
 
-## 3. Instalación y Comandos de Ejecución
+## 4. Instalación y Ejecución
 
 ### Requisitos Previos
-- **Node.js:** Versión 18 o superior (validado en Node v22.18).
-- **npm:** Versión 9 o superior (validado en npm v11.16).
+- **Node.js:** Versión 18 o superior (validado en Node v22).
+- **npm:** Versión 9 o superior.
 
 ### Pasos para Ejecutar Localmente
 
 ```bash
-# 1. Clonar o posicionarse en la carpeta del proyecto
+# 1. Posicionarse en la carpeta del proyecto
 cd c:\GitHub\escall-control
 
 # 2. Instalar dependencias
@@ -47,16 +60,16 @@ npm install
 npm run dev
 ```
 
-La aplicación quedará disponible en:  
-👉 **`http://localhost:5173`** (o el puerto indicado en la consola).
+La aplicación iniciará en:  
+👉 **`http://localhost:5173`**
 
-### Otros Comandos Útiles
+### Otros Comandos
 
 ```bash
-# Ejecutar la suite de pruebas unitarias y de reglas de negocio
+# Ejecutar suite de pruebas unitarias
 npm run test
 
-# Compilar para producción (typecheck + bundle optimizado)
+# Compilación de producción (typecheck + bundle)
 npm run build
 
 # Previsualizar el bundle de producción
@@ -65,108 +78,77 @@ npm run preview
 
 ---
 
-## 4. Usuarios y Credenciales de Demostración
+## 5. Accesos y Perfiles del Sistema
 
-La plataforma cuenta con **cuentas demostrativas preconfiguradas** para los 4 perfiles requeridos. Además, en la cabecera superior existe una barra con botones de **«Rol Demo»** que permite alternar inmediatamente entre perfiles durante una demostración o evaluación docente:
+La plataforma cuenta con accesos preconfigurados para los 4 perfiles del sistema, alternables mediante el selector de perfil en la cabecera:
 
-| Perfil | Correo Electrónico | Contraseña | Propósito y Capacidades |
+| Perfil | Correo Electrónico | Contraseña | Alcance y Capacidades |
 | :--- | :--- | :--- | :--- |
-| **Supervisor** *(Recomendado)* | `supervisor@escall.pe` | `Demo2026*` | Monitoreo de contactabilidad, rendimientos de asesores, clientes sin gestión, control de promesas y alertas operativas. |
-| **Analista** | `analista@escall.pe` | `Demo2026*` | Ingesta de archivos mediante el Wizard en 6 pasos, detección de errores fila/columna, descarga de bitácora y reprocesamiento en staging. |
-| **Administrador** | `admin@escall.pe` | `Demo2026*` | Control total del sistema: gestión de usuarios, roles, parámetros y acceso a todos los reportes e indicadores ejecutivos previamente disponibles para Gerencia. |
+| **Supervisor** *(Recomendado)* | `supervisor@escall.pe` | `Demo2026*` | Monitoreo de contactabilidad, productividad de asesores, clientes sin gestión, control de promesas y alertas operativas. |
+| **Analista** | `analista@escall.pe` | `Demo2026*` | Ingesta de archivos mediante el Wizard en 6 pasos, detección de observaciones fila/columna, descarga de bitácora y reprocesamiento en staging. |
+| **Administrador** | `admin@escall.pe` | `Demo2026*` | Control total del sistema: gestión de usuarios, roles, parámetros del sistema e informes ejecutivos consolidados. |
 | **Asesor** | `asesor@escall.pe` | `Demo2026*` | Experiencia personalizada e información aislada: Dashboard personal, Mis Clientes, Mis Gestiones, Mis Promesas de Pago y Mis Alertas vinculadas a su cartera asignada (Ana Mendoza Chávez · ASE-001). |
 
 > [!NOTE]
-> **Aviso sobre Aislamiento de Información y Seguridad Demostrativa:**  
-> En esta versión prototipo con almacenamiento local (`localStorage`), las restricciones por rol (en navegación, rutas `ProtectedRoute`, bloqueo en `useFilters`, validación de pertenencia en `CustomerDetail` y consultas filtradas por `advisorId`) garantizan que el Asesor no pueda consultar información ajena mediante la interfaz, rutas URL o parámetros. **Sin embargo, estas restricciones no constituyen seguridad de producción**. En una implementación empresarial final con backend, la seguridad debe ser forzada en el servidor mediante autenticación JWT/OAuth, sesiones HTTP seguras y políticas de Row-Level Security (RLS) en la base de datos relacional.
+> **Consideración de Aislamiento y Seguridad:**  
+> Las restricciones de acceso por rol (en navegación, rutas protegidas `ProtectedRoute`, fijación forzada de `advisorId` en `useFilters` y validación de propiedad en `CustomerDetail`) garantizan el aislamiento operativo en el frontend. Para un despliegue en producción con servidor dedicado, estas reglas deben estar respaldadas por autenticación JWT/OAuth y políticas de Row-Level Security (RLS) en la base de datos relacional.
 
 ---
 
-## 5. Mapa de Navegación y Matriz de Permisos por Rol
+## 6. Módulos y Matriz de Permisos
 
-- **Públicas:**
-  - `/`: Inicio institucional con justificación AS-IS vs. TO-BE y llamado al ingreso.
-  - `/login`: Formulario de acceso accesible con botones de carga rápida por perfil.
+- **Vistas Generales:**
+  - `/`: Portal de acceso corporativo con resumen de características y acceso al sistema.
+  - `/login`: Formulario de inicio de sesión con accesos directos por perfil.
 - **Módulos Disponibles por Rol:**
-  - **Administrador:** Acceso completo a todos los módulos: Dashboard, Monitor, Centro de Control, Asesores, Gestiones, Clientes, PDP, Pagos, Cargas, Historial, Alertas, Reportes, Usuarios y Parámetros.
-  - **Supervisor:** Dashboard, Monitor, Centro de Control, Asesores, Gestiones, Clientes, PDP, Pagos, Historial, Alertas y Reportes.
-  - **Analista:** Dashboard, Monitor, Centro de Control, Asesores, Gestiones, Clientes, PDP, Pagos, Cargas masivas, Historial, Alertas y Reportes.
-  - **Asesor (Experiencia Personalizada e Información Aislada):**
-    - `/dashboard`: **Dashboard personal** con clientes asignados, gestionados, pendientes de gestión, total de gestiones, cobertura, intensidad, CD/CI/NC, promesas generadas, pagos de cartera y evolución diaria de productividad.
-    - `/clientes`: **Mis Clientes** asignados, búsqueda por DNI/nombre, filtros por estado de gestión y acceso a Ficha 360° unificada (restringida a sus deudores asignados).
-    - `/gestiones`: **Mis Gestiones** realizadas, filtros por fecha y resultado de contacto (CD, CI, NC) e indicadores de productividad individual.
-    - `/promesas`: **Mis Promesas de Pago** asociadas a sus llamadas, agrupadas por estado (vigentes, próximas a vencer, vencidas, cumplidas) con montos comprometidos.
+  - **Administrador:** Dashboard, Monitor, Centro de control, Asesores, Gestiones, Clientes, Promesas de pago, Pagos, Cargas masivas, Historial de cargas, Alertas, Reportes, Usuarios y Parámetros.
+  - **Supervisor:** Dashboard, Monitor, Centro de control, Asesores, Gestiones, Clientes, Promesas de pago, Pagos, Historial de cargas, Alertas y Reportes.
+  - **Analista:** Dashboard, Monitor, Centro de control, Asesores, Gestiones, Clientes, Promesas de pago, Pagos, Cargas masivas, Historial de cargas, Alertas y Reportes.
+  - **Asesor (Cartera Aislada):**
+    - `/dashboard`: **Dashboard** con clientes asignados, gestionados, pendientes de gestión, total de gestiones, cobertura, intensidad, CD/CI/NC, promesas generadas, pagos de cartera y evolución diaria de productividad.
+    - `/clientes`: **Mis Clientes** asignados, búsqueda por DNI/nombre, filtros por estado de gestión y Ficha 360° unificada.
+    - `/gestiones`: **Mis Gestiones** realizadas, filtros por fecha y tipificación de contacto (CD, CI, NC) con indicadores de productividad individual.
+    - `/promesas`: **Mis Promesas de Pago** asociadas a sus llamadas, agrupadas por estado (vigentes, por vencer, vencidas, cumplidas) con montos comprometidos.
     - `/alertas`: **Mis Alertas** específicas (clientes pendientes de gestión, promesas por vencer hoy y promesas vencidas sin pago).
-    - *Restricción estricta:* Sin acceso a otros asesores, cargas masivas, reportes generales ni administración.
+    - *Restricción estricta:* Sin acceso a módulos de configuración, cargas masivas ni información de otros asesores.
 
 ---
 
-## 6. Guía de Evaluación para el Docente (Flujos Evaluables)
+## 7. Flujos Principales de Operación
 
-Para verificar el cumplimiento de los requerimientos de usabilidad de la cátedra de IHM, se sugiere seguir estos 5 flujos de prueba:
+### Flujo 1 — Supervisión: Identificar y Auditar Cartera Sin Gestión
+1. Ingresa al sistema con perfil **Supervisor**.
+2. En el `/dashboard`, visualiza el KPI **«Sin gestión»** (resaltado en rojo).
+3. Haz clic en la tarjeta: el sistema abrirá `/clientes` con el filtro *«Sin Gestión»* aplicado y el conteo de clientes desatendidos.
+4. Selecciona un deudor de la tabla para abrir su **Ficha 360°** (`/clientes/:id`), con detalle de cuentas adeudadas y ausencia de gestiones.
+5. Usa el botón *«Volver»* para regresar a la lista conservando los filtros activos.
 
-### Flujo A — Supervisor: Identificar y Auditar Clientes Sin Gestión
-1. Ingresa al sistema como **Supervisor** (haz clic en el botón *«Supervisor»* en la cabecera o en el login).
-2. En el `/dashboard`, observa la tarjeta **«Clientes Sin Gestión»** (resaltada en color rojo).
-3. Haz clic directamente sobre la tarjeta: el sistema te llevará al directorio `/clientes` con el filtro *«Sin Gestión (Desatendidos)»* ya aplicado y un banner informativo visible.
-4. Selecciona a cualquier cliente de la tabla: se abrirá su **Ficha 360°** (`/clientes/:id`) donde podrás ver a qué asesor está asignado, qué cuentas adeuda y la ausencia de contactos.
-5. Haz clic en el botón *«Volver a la Lista Anterior»*: regresarás al directorio conservando el filtro activo.
+### Flujo 2 — Analista: Validación y Carga de Archivos (Wizard)
+1. Cambia tu perfil a **Analista** desde la cabecera.
+2. Ingresa a **«Carga de archivos»** (`/cargas`).
+3. En el Paso 1, selecciona *Asignaciones* y el periodo deseado.
+4. En el Paso 2, carga un archivo CSV o selecciona *«Cargar muestra con observaciones»* para verificar la validación.
+5. En los pasos 3 y 4, constata cómo el motor detecta inconsistencias (longitud de DNI, montos inválidos, códigos inexistentes) y permite descargar la bitácora de observaciones en CSV.
+6. En los pasos 5 y 6, confirma la persistencia de los registros válidos en staging.
 
-### Flujo B — Analista: Importar Archivo con Errores y Aislar Incidencias (Wizard)
-1. Cambia tu perfil a **Analista** desde el selector superior de la cabecera.
-2. Ingresa a **«Carga de Información»** (`/cargas`).
-3. En el Paso 1, selecciona *Asignaciones* y periodo *202611*.
-4. En el Paso 2, presiona el botón demostrativo *«Cargar Ejemplo con Errores»*.
-5. En el Paso 3, inspecciona la previsualización de columnas y presiona *«Validar Reglas de Negocio»*.
-6. En el Paso 4, constata cómo el motor de validación detecta las filas observadas (DNI con longitud menor a 8 dígitos, montos no numéricos y códigos inexistentes).
-7. Presiona el botón *«Descargar Observaciones (CSV)»* para guardar la bitácora de corrección.
-8. Avanza al Paso 5 y 6 para confirmar la persistencia de únicamente las filas válidas en staging.
+### Flujo 3 — Supervisor: Control de Compromisos de Pago
+1. Ingresa a **«Alertas»** (`/alertas`).
+2. Localiza la alerta *«Promesas de Pago Vencidas Sin Confirmación de Abono»*.
+3. Presiona *«Atender Alerta»*: la plataforma abrirá directamente `/promesas?tab=vencida` con los compromisos vencidos filtrados.
+4. Haz clic en cualquier registro para auditar el historial de llamadas y deudas del cliente.
 
-### Flujo C — Supervisor: Control de Promesas Vencidas desde Alertas
-1. Ingresa a **«Centro de Alertas»** (`/alertas`).
-2. Localiza la alerta crítica o de advertencia *«Promesas de Pago Vencidas Sin Confirmación de Abono»*.
-3. Presiona el botón *«Atender Alerta»*: la plataforma te dirigirá automáticamente a `/promesas?tab=vencida` con los compromisos expirados filtrados.
-4. Haz clic en la fila de una promesa para ingresar directamente a la ficha del cliente y auditar sus gestiones previas.
-
-### Flujo D — Analista o Supervisor: Generar y Exportar Reportes Coherentes
-1. Ingresa a **«Generador de Reportes»** (`/reportes`).
-2. En la barra de filtros superior, selecciona una cartera específica (ej. *Cartera A — Banca Consumo & Tarjetas*).
-3. Selecciona el tipo de reporte *«Resumen Ejecutivo»*.
-4. Verifica en la previsualización interactiva cómo los totales de clientes, gestiones y recaudación se recalculan en tiempo real.
-5. Presiona el botón *«Descargar en CSV»* y comprueba que el archivo descargado coincide con los datos observados en pantalla.
-
-### Flujo E — Administrador: Modificar Usuarios y Parámetros
-1. Cambia tu perfil a **Administrador** desde la cabecera.
-2. Ingresa a **«Usuarios & Permisos»** (`/administracion/usuarios`).
-3. Desactiva o cambia el rol de un usuario ficticio y constata cómo se actualiza el estado.
-4. Ingresa a **«Parámetros del Sistema»** (`/administracion/parametros`), modifica la meta de cobertura o la etiqueta del corte y guarda los cambios con retroalimentación inmediata.
-5. Accede al generador de reportes (`/reportes`) para constatar el acceso unificado a los informes ejecutivos.
-
-### Flujo F — Asesor: Gestión Personalizada y Aislamiento de Cartera
-1. Cambia tu perfil a **Asesor** (`asesor@escall.pe` / `Demo2026*`).
-2. En el **Dashboard Personal** (`/dashboard`), revisa tus 8 indicadores individuales (clientes asignados, gestionados, pendientes, gestiones, cobertura, intensidad, contactabilidad y pagos de cartera).
-3. Inspecciona el gráfico de **Evolución Diaria de Productividad** para contrastar gestiones, contactos efectivos (CD) y promesas generadas.
-4. Ingresa a **«Mis Clientes»** (`/clientes`) y constata que solo aparecen los clientes de tu cartera (`Ana Mendoza Chávez · ASE-001`). Prueba buscar por DNI o filtrar por *«Sin Gestión»*.
-5. Abre la **Ficha 360°** de uno de tus clientes asignados. Si intentas escribir en la URL el ID de un cliente asignado a otro asesor, el sistema bloqueará el acceso mostrando la pantalla de *«Acceso Restringido»*.
-6. Ingresa a **«Mis Gestiones»** (`/gestiones`), verifica los indicadores de productividad en la parte superior y filtra por resultado de contacto (CD, CI, NC) o fecha.
-7. Ingresa a **«Mis Promesas de Pago»** (`/promesas`) para auditar tus compromisos vigentes, próximos a vencer o cumplidos.
-8. Ingresa a **«Mis Alertas»** (`/alertas`) y atiende directamente tus clientes desatendidos o promesas por vencer.
+### Flujo 4 — Asesor: Operación Individual y Aislamiento
+1. Cambia tu perfil a **Asesor** (`asesor@escall.pe`).
+2. En el **Dashboard**, revisa tus indicadores individuales y la gráfica de productividad por fecha.
+3. En **«Mis Clientes»**, constata que únicamente se visualizan los deudores asignados a tu cartera (`Ana Mendoza Chávez · ASE-001`). Si intentas acceder a la URL de un cliente ajeno, el sistema bloqueará el acceso con la pantalla de *«Acceso Restringido»*.
+4. Consulta **«Mis Gestiones»**, **«Mis Promesas»** y **«Mis Alertas»** para dar seguimiento a tus compromisos.
 
 ---
 
-## 7. Documentación Adicional en la Carpeta `docs/`
+## 8. Documentación de Referencia
 
-- [`docs/UX_UI.md`](file:///c:/GitHub/escall-control/docs/UX_UI.md): Sistema de diseño, paleta cromática, heurísticas de usabilidad aplicadas, accesibilidad WCAG 2.2 AA y comportamiento responsive.
-- [`docs/REGLAS_DE_NEGOCIO.md`](file:///c:/GitHub/escall-control/docs/REGLAS_DE_NEGOCIO.md): Fórmulas matemáticas detalladas, manejo de denominadores cero, clasificación de tipificaciones y reglas hipotéticas.
-- [`docs/PLAN_PRUEBAS_USABILIDAD.md`](file:///c:/GitHub/escall-control/docs/PLAN_PRUEBAS_USABILIDAD.md): Guiones paso a paso para pruebas con evaluadores, tabla de métricas (tasa de éxito, tiempo en tarea, escala SEQ 1-5).
-- [`docs/PROGRESO.md`](file:///c:/GitHub/escall-control/docs/PROGRESO.md): Lista de verificación de entrega por fases con estado de implementación y pruebas ejecutadas.
-- [`public/ejemplos/`](file:///c:/GitHub/escall-control/public/ejemplos): Plantillas CSV oficiales y archivos de prueba válidos y con errores listos para descargar o probar.
-
----
-
-## 8. Funcionalidades Pendientes y Trabajo Futuro
-
-Para transparencia y rigor académico, se declaran los siguientes aspectos delimitados para fases posteriores:
-1. **Conector REST API / ETL con Gesthor:** Requiere credenciales, permisos y endpoints formales del proveedor externo para sustituir la ingesta manual por sincronización periódica automatizada.
-2. **Telefonía CTI y WebRTC:** Integración con conmutadores Asterisk / Vicidial para marcado automático y grabación de llamadas en vivo.
-3. **Módulo de conciliación bancaria automatizada:** Integración directa con extractos bancarios en formato MT940 / camt.053 de los bancos peruanos.
+- [`docs/UX_UI.md`](file:///c:/GitHub/escall-control/docs/UX_UI.md): Sistema de diseño, paleta cromática de ESCALL Perú, heurísticas y responsive.
+- [`docs/REGLAS_DE_NEGOCIO.md`](file:///c:/GitHub/escall-control/docs/REGLAS_DE_NEGOCIO.md): Fórmulas de cálculo de KPIs, manejo de denominadores cero y tipificaciones.
+- [`docs/PLAN_PRUEBAS_USABILIDAD.md`](file:///c:/GitHub/escall-control/docs/PLAN_PRUEBAS_USABILIDAD.md): Protocolos de prueba de usabilidad y métricas de evaluación.
+- [`docs/PROGRESO.md`](file:///c:/GitHub/escall-control/docs/PROGRESO.md): Bitácora de control y registro de entregas.
+- [`public/ejemplos/`](file:///c:/GitHub/escall-control/public/ejemplos): Plantillas oficiales y archivos CSV muestra para validación.

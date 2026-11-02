@@ -168,7 +168,7 @@ export const Alerts: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              {isAsesor ? 'Mis Alertas Operativas' : 'Centro de Alertas Operativas'}
+              {isAsesor ? 'Mis alertas' : 'Alertas'}
             </h1>
             <Badge variant="warning">
               {effectiveAlerts.filter(a => !a.isAcknowledged).length} activas
@@ -176,8 +176,8 @@ export const Alerts: React.FC = () => {
           </div>
           <p className="text-xs text-slate-500 mt-1">
             {isAsesor
-              ? 'Detección automática de clientes pendientes de gestión y promesas de pago por vencer o vencidas'
-              : 'Detección automática de desviaciones, clientes desatendidos, promesas vencidas y calidad de carga'}
+              ? 'Seguimiento de clientes pendientes y promesas por vencer'
+              : 'Detección de desviaciones operativas y compromisos por vencer'}
           </p>
         </div>
 
@@ -189,7 +189,7 @@ export const Alerts: React.FC = () => {
               onClick={() => setSeverityFilter(sev)}
               className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-colors ${
                 severityFilter === sev
-                  ? 'bg-blue-600 text-white font-semibold'
+                  ? 'bg-[#0035C8] text-white font-semibold'
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -199,17 +199,14 @@ export const Alerts: React.FC = () => {
         </div>
       </div>
 
-      {/* Explanatory note */}
-      <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
-        <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-        <div>
-          <span className="font-semibold text-slate-800">
-            {isAsesor ? 'Alertas de Mi Cartera:' : 'Criterio de Notificación:'}
-          </span>{' '}
+      {/* Notice */}
+      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center gap-2.5 text-xs text-slate-600">
+        <Info className="w-4 h-4 text-[#0035C8] shrink-0" />
+        <span>
           {isAsesor
-            ? 'Estas alertas se generan al cruzar tus clientes asignados con las gestiones y compromisos pactados. Haz clic en «Atender Alerta» para abrir directamente la vista con los filtros aplicados.'
-            : 'Las alertas se generan al cruzar las asignaciones activas frente al registro de gestiones e ingesta de pagos. Haz clic en «Atender Alerta» para abrir directamente la vista con los filtros aplicados.'}
-        </div>
+            ? 'Alertas generadas automáticamente sobre tu cartera asignada.'
+            : 'Alertas calculadas automáticamente sobre el corte operativo actual.'}
+        </span>
       </div>
 
       {/* Alerts Grid */}

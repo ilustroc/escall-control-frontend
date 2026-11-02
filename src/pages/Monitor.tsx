@@ -80,12 +80,12 @@ export const Monitor: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Monitor Operativo de la Jornada
+              Monitor
             </h1>
-            <Badge variant="info">Monitoreo Intradiario</Badge>
+            <Badge variant="info">Operativo</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Distribución horaria de llamadas, clientes contactados y efectividad CD / CI / NC
+            Distribución horaria y efectividad de contacto
           </p>
         </div>
 
@@ -95,7 +95,7 @@ export const Monitor: React.FC = () => {
           <button
             onClick={() => setSelectedDay('2026-11-02')}
             className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-colors ${
-              selectedDay === '2026-11-02' ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'
+              selectedDay === '2026-11-02' ? 'bg-[#0035C8] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             Hoy: 02/11/2026
@@ -103,7 +103,7 @@ export const Monitor: React.FC = () => {
           <button
             onClick={() => setSelectedDay('2026-11-01')}
             className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-colors ${
-              selectedDay === '2026-11-01' ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'
+              selectedDay === '2026-11-01' ? 'bg-[#0035C8] text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             Ayer: 01/11/2026
@@ -111,13 +111,10 @@ export const Monitor: React.FC = () => {
         </div>
       </div>
 
-      {/* Honest warning banner */}
-      <div className="p-3.5 bg-blue-50/70 rounded-xl border border-blue-200/80 flex items-start gap-3 text-xs text-blue-900">
-        <Clock className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-        <div className="flex-1 leading-relaxed">
-          <span className="font-semibold block text-blue-950">Aviso de Origen de Datos:</span>
-          Los datos reflejan los lotes de gestiones importados en staging al corte de las 01:00 hrs. La plataforma no cuenta con conexión en tiempo real al discador ni a Gesthor; los valores corresponden al histórico validado de prueba.
-        </div>
+      {/* Operational cutoff banner */}
+      <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-200/60 flex items-center gap-2.5 text-xs text-blue-900">
+        <Clock className="w-4 h-4 text-[#0035C8] shrink-0" />
+        <span>Corte operativo: 02/11/2026 01:00 hrs · Lotes consolidados</span>
       </div>
 
       {/* Filter Bar */}
@@ -195,7 +192,7 @@ export const Monitor: React.FC = () => {
                   contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
                 />
                 <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="cd" name="Contacto Directo (CD)" fill="#2563EB" stackId="a" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="cd" name="Contacto Directo (CD)" fill="#0035C8" stackId="a" radius={[0, 0, 0, 0]} />
                 <Bar dataKey="ci" name="Contacto Indirecto (CI)" fill="#F59E0B" stackId="a" radius={[0, 0, 0, 0]} />
                 <Bar dataKey="nc" name="No Contacto (NC)" fill="#94A3B8" stackId="a" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -208,9 +205,9 @@ export const Monitor: React.FC = () => {
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Auditoría de Actividad Horaria</CardTitle>
+            <CardTitle>Actividad horaria</CardTitle>
             <CardDescription>
-              Tabla complementaria para identificar caídas de intensidad y picos de efectividad en la jornada
+              Detalle de gestiones y efectividad por hora
             </CardDescription>
           </div>
         </CardHeader>

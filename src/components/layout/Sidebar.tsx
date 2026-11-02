@@ -20,8 +20,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { storage } from '../../services/storage';
-
 import { UserRole } from '../../types';
+import { EscallLogo } from '../ui/EscallLogo';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -67,34 +67,34 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const navigationGroups: NavGroup[] = role === 'asesor'
     ? [
         {
-          title: 'Mi Gestión Operativa',
+          title: 'Operación Personal',
           items: [
             {
-              name: 'Dashboard Personal',
+              name: 'Dashboard',
               href: '/dashboard',
               icon: <LayoutDashboard className="w-4 h-4" />,
               allowedRoles: ['asesor'],
             },
             {
-              name: 'Mis Clientes',
+              name: 'Clientes',
               href: '/clientes',
               icon: <UserCheck className="w-4 h-4" />,
               allowedRoles: ['asesor'],
             },
             {
-              name: 'Mis Gestiones',
+              name: 'Gestiones',
               href: '/gestiones',
               icon: <PhoneCall className="w-4 h-4" />,
               allowedRoles: ['asesor'],
             },
             {
-              name: 'Mis Promesas de Pago',
+              name: 'Promesas de pago',
               href: '/promesas',
               icon: <CalendarClock className="w-4 h-4" />,
               allowedRoles: ['asesor'],
             },
             {
-              name: 'Mis Alertas',
+              name: 'Alertas',
               href: '/alertas',
               icon: <Bell className="w-4 h-4" />,
               badge: activeAlertsCount > 0 ? activeAlertsCount : undefined,
@@ -106,22 +106,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       ]
     : [
         {
-          title: 'Resumen',
+          title: 'Principal',
           items: [
             {
-              name: 'Dashboard General',
+              name: 'Dashboard',
               href: '/dashboard',
               icon: <LayoutDashboard className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista', 'supervisor'],
             },
             {
-              name: 'Monitor Operativo',
+              name: 'Monitor',
               href: '/monitor',
               icon: <Activity className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista', 'supervisor'],
             },
             {
-              name: 'Centro de Control',
+              name: 'Centro de control',
               href: '/centro-control',
               icon: <Server className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista', 'supervisor'],
@@ -129,40 +129,40 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           ],
         },
         {
-          title: 'Seguimiento Operativo',
+          title: 'Operación',
           items: [
             {
-              name: 'Rendimiento Asesores',
+              name: 'Asesores',
               href: '/asesores',
               icon: <Users className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista', 'supervisor'],
             },
             {
-              name: 'Gestiones de Cobranza',
+              name: 'Gestiones',
               href: '/gestiones',
               icon: <PhoneCall className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista', 'supervisor'],
             },
             {
-              name: 'Clientes & Ficha 360°',
+              name: 'Clientes',
               href: '/clientes',
               icon: <UserCheck className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista', 'supervisor'],
             },
             {
-              name: 'Promesas de Pago (PDP)',
+              name: 'Promesas de pago',
               href: '/promesas',
               icon: <CalendarClock className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista', 'supervisor'],
             },
             {
-              name: 'Registro de Pagos',
+              name: 'Pagos',
               href: '/pagos',
               icon: <CreditCard className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista', 'supervisor'],
             },
             {
-              name: 'Centro de Alertas',
+              name: 'Alertas',
               href: '/alertas',
               icon: <Bell className="w-4 h-4" />,
               badge: activeAlertsCount > 0 ? activeAlertsCount : undefined,
@@ -172,22 +172,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           ],
         },
         {
-          title: 'Datos & Reportes',
+          title: 'Reportes y Datos',
           items: [
             {
-              name: 'Carga de Información',
+              name: 'Carga de archivos',
               href: '/cargas',
               icon: <UploadCloud className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista'],
             },
             {
-              name: 'Historial de Cargas',
+              name: 'Historial de cargas',
               href: '/historial-cargas',
               icon: <FileSpreadsheet className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista', 'supervisor'],
             },
             {
-              name: 'Generador de Reportes',
+              name: 'Reportes',
               href: '/reportes',
               icon: <FileText className="w-4 h-4" />,
               allowedRoles: ['administrador', 'analista', 'supervisor'],
@@ -195,16 +195,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           ],
         },
         {
-          title: 'Administración',
+          title: 'Configuración',
           items: [
             {
-              name: 'Usuarios & Permisos',
+              name: 'Usuarios',
               href: '/administracion/usuarios',
               icon: <ShieldCheck className="w-4 h-4" />,
               allowedRoles: ['administrador'],
             },
             {
-              name: 'Parámetros del Sistema',
+              name: 'Parámetros',
               href: '/administracion/parametros',
               icon: <Settings className="w-4 h-4" />,
               allowedRoles: ['administrador'],
@@ -227,30 +227,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       {/* Sidebar container */}
       <aside
         className={clsx(
-          'fixed top-0 bottom-0 left-0 z-40 w-64 bg-[#102A43] text-slate-300 flex flex-col border-r border-slate-800 transition-transform duration-200 ease-in-out',
+          'fixed top-0 bottom-0 left-0 z-40 w-64 bg-[#0022AC] text-blue-100 flex flex-col border-r border-[#001A8A] transition-transform duration-200 ease-in-out',
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
       >
         {/* Brand Header */}
-        <div className="h-16 flex items-center justify-between px-5 border-b border-slate-800 bg-[#0d2236]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-extrabold shadow-sm tracking-wider">
-              EC
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-white text-base tracking-tight">ESCALL</span>
-                <span className="text-xs font-semibold px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                  Control
-                </span>
-              </div>
-              <p className="text-[10px] text-slate-400 font-medium">Gestión de Cobranzas Perú</p>
-            </div>
+        <div className="h-16 flex items-center justify-between px-5 border-b border-white/10 bg-[#001A8A]">
+          <div className="flex items-center gap-2">
+            <EscallLogo variant="white" className="h-7" />
           </div>
 
           <button
             onClick={onClose}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="lg:hidden p-1.5 rounded-lg text-blue-200 hover:text-white hover:bg-white/10"
             aria-label="Cerrar menú"
           >
             <X className="w-5 h-5" />
@@ -269,7 +258,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
             return (
               <div key={group.title}>
-                <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-blue-200/60">
                   {group.title}
                 </div>
                 <div className="space-y-1">
@@ -282,8 +271,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                         clsx(
                           'flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors group',
                           isActive
-                            ? 'bg-blue-600 text-white shadow-xs font-semibold'
-                            : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+                            ? 'bg-[#0035C8] text-white shadow-xs font-semibold'
+                            : 'text-blue-100/80 hover:text-white hover:bg-white/10'
                         )
                       }
                     >
@@ -313,14 +302,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Bottom context status */}
-        <div className="p-3 border-t border-slate-800/80 bg-[#0c1f31]">
-          <div className="p-2.5 rounded-lg bg-slate-800/40 border border-slate-700/50 text-[11px]">
-            <div className="flex items-center gap-1.5 text-amber-400 font-medium mb-1">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-              <span>Modo Demostración</span>
+        <div className="p-3 border-t border-white/10 bg-[#00177A]">
+          <div className="p-2.5 rounded-lg bg-white/5 border border-white/10 text-[11px]">
+            <div className="flex items-center gap-1.5 text-emerald-400 font-semibold mb-0.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span>Sistema Operativo</span>
             </div>
-            <p className="text-slate-400 text-[10px] leading-relaxed">
-              Sin integración real con Gesthor. Datos de prueba cargados en staging.
+            <p className="text-blue-100/70 text-[10px] leading-tight">
+              ESCALL Control v1.2 · Red Interna
             </p>
           </div>
         </div>

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { EscallLogo } from '../ui/EscallLogo';
 
 interface HeaderProps {
   onMenuToggle: () => void;
@@ -23,10 +24,10 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
   const parameters = storage.getParameters();
 
   const roleLabels: Record<UserRole, { label: string; color: string }> = {
-    administrador: { label: 'Administrador', color: 'bg-purple-100 text-purple-800 border-purple-200' },
-    analista: { label: 'Analista de Cobranzas', color: 'bg-blue-100 text-blue-800 border-blue-200' },
-    supervisor: { label: 'Supervisor Operativo', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-    asesor: { label: 'Asesor de Cobranzas', color: 'bg-amber-100 text-amber-800 border-amber-200' },
+    administrador: { label: 'Administrador', color: 'bg-blue-50 text-[#0022AC] border-[#0035C8]/30' },
+    analista: { label: 'Analista de Cobranzas', color: 'bg-slate-100 text-slate-800 border-slate-200' },
+    supervisor: { label: 'Supervisor Operativo', color: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+    asesor: { label: 'Asesor de Cobranzas', color: 'bg-sky-50 text-sky-800 border-sky-200' },
   };
 
   const handleReset = () => {
@@ -46,25 +47,29 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
         <div className="flex items-center gap-3">
           <button
             onClick={onMenuToggle}
-            className="lg:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            aria-label="Abrir navegación"
+            className="lg:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0035C8]"
+            aria-label="Abrir menú"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* Honest status tag */}
+          <div className="lg:hidden flex items-center">
+            <EscallLogo variant="color" className="h-6" showBadge={false} />
+          </div>
+
+          {/* Operational status cutoff */}
           <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600">
             <Clock className="w-3.5 h-3.5 text-slate-500" />
             <span className="font-medium text-slate-700">{parameters.dataCutoffLabel}</span>
           </div>
         </div>
 
-        {/* Right: Quick Role Switcher for Academic Demo & User Profile */}
+        {/* Right: Role Switcher & User Profile */}
         <div className="flex items-center gap-2 sm:gap-4">
-          {/* Demo Role Switcher */}
+          {/* Quick Profile Switcher */}
           <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200">
             <span className="hidden xl:inline-block text-[11px] font-bold uppercase text-slate-500 px-2">
-              Rol Demo:
+              Perfil:
             </span>
             {(['supervisor', 'analista', 'asesor', 'administrador'] as UserRole[]).map(r => (
               <button
@@ -73,7 +78,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
                 title={`Cambiar a perfil ${roleLabels[r].label}`}
                 className={`text-xs px-2.5 py-1 rounded-md font-medium transition-all ${
                   role === r
-                    ? 'bg-white text-blue-700 shadow-xs font-semibold'
+                    ? 'bg-[#0035C8] text-white shadow-xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                 }`}
               >
@@ -85,9 +90,9 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
           {/* Reset database button */}
           <button
             onClick={() => setIsResetModalOpen(true)}
-            title="Restablecer datos ficticios iniciales"
-            className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-100"
-            aria-label="Restablecer datos demo"
+            title="Restablecer base de datos inicial"
+            className="p-2 text-slate-500 hover:text-[#0035C8] hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-100"
+            aria-label="Restablecer datos del sistema"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -96,7 +101,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
           <div className="flex items-center gap-3 pl-2 border-l border-slate-200">
             <div className="hidden sm:block text-right">
               <p className="text-xs font-semibold text-slate-900 truncate max-w-[140px]">
-                {currentUser?.name || 'Usuario Demo'}
+                {currentUser?.name || 'Usuario'}
               </p>
               <span className={`inline-block text-[10px] font-semibold px-2 py-0.2 rounded-full border ${roleLabels[role].color}`}>
                 {roleLabels[role].label}
@@ -119,8 +124,8 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
       <Modal
         isOpen={isResetModalOpen}
         onClose={() => setIsResetModalOpen(false)}
-        title="Restablecer Datos Demostrativos"
-        description="Esta acción regenera la base de datos ficticia completa en el almacenamiento local."
+        title="Restablecer Datos del Sistema"
+        description="Esta acción regenera los registros base en el almacenamiento local."
         maxWidth="md"
         footer={
           <>
@@ -134,17 +139,14 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
         }
       >
         <div className="space-y-3 text-xs text-slate-600">
-          <p>Se restablecerán a su estado inicial:</p>
+          <p>Se restablecerán a su estado base:</p>
           <ul className="list-disc pl-5 space-y-1 text-slate-700 font-medium">
             <li>240 clientes asignados con sus cuentas en soles</li>
             <li>10 asesores en 3 carteras operativas</li>
             <li>Gestiones registradas con tipificaciones CD / CI / NC</li>
             <li>Promesas de pago vigentes, vencidas y cumplidas</li>
-            <li>Bitácoras de carga e incidencias demostrativas</li>
+            <li>Bitácoras de carga e incidencias operativas</li>
           </ul>
-          <p className="text-slate-500 italic mt-2">
-            Útil para volver al estado inicial antes de una sustentación ante el docente o evaluador.
-          </p>
         </div>
       </Modal>
 

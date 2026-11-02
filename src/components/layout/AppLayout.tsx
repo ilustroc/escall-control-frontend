@@ -7,7 +7,7 @@ export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#F3F6FA] flex text-slate-800 antialiased font-sans">
+    <div className="min-h-screen bg-[#F4F6F9] flex text-slate-800 antialiased font-sans">
       {/* Sidebar navigation */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
@@ -22,10 +22,10 @@ export const AppLayout: React.FC = () => {
         <footer className="py-4 px-6 border-t border-slate-200 text-center text-xs text-slate-500 bg-white">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 max-w-7xl mx-auto">
             <span>
-              ESCALL Control — Sistema Web CRM para el Monitoreo y Control de Cobranzas
+              ESCALL Control — Sistema Interno de Cobranzas · ESCALL Perú
             </span>
             <span className="text-[11px] text-slate-400">
-              Proyecto Académico de Interacción Hombre-Máquina (IHM) · UTP 2026
+              © 2026 ESCALL Perú. Todos los derechos reservados.
             </span>
           </div>
         </footer>

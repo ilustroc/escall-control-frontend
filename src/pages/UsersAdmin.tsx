@@ -103,12 +103,12 @@ export const UsersAdmin: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Administración de Usuarios y Permisos
+              Usuarios
             </h1>
-            <Badge variant="default">Acceso Restringido: Administrador</Badge>
+            <Badge variant="default">Administrador</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Control de cuentas, asignación de roles y estados de acceso al CRM
+            Gestión de cuentas, roles y estados de acceso
           </p>
         </div>
 
@@ -118,7 +118,7 @@ export const UsersAdmin: React.FC = () => {
           onClick={openCreateModal}
           leftIcon={<UserPlus className="w-4 h-4" />}
         >
-          Nuevo Usuario
+          Nuevo usuario
         </Button>
       </div>
 
@@ -250,7 +250,7 @@ export const UsersAdmin: React.FC = () => {
 
             {role === 'asesor' && (
               <Select
-                label="Asignar Asesor Ficticio"
+                label="Vincular Asesor Operativo"
                 value={advisorId}
                 onChange={(e) => setAdvisorId(e.target.value)}
               >

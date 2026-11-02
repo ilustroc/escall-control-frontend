@@ -115,12 +115,12 @@ export const Promises: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            {isAsesor ? 'Mis Promesas de Pago (PDP)' : 'Control de Promesas de Pago (PDP)'}
+            {isAsesor ? 'Mis promesas de pago' : 'Promesas de pago'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {isAsesor
-              ? 'Compromisos pactados en mis gestiones, montos comprometidos y seguimiento de cumplimiento'
-              : 'Auditoría de compromisos, fechas límites y conciliación con recaudación'}
+              ? 'Compromisos de pago y seguimiento de vencimientos'
+              : 'Control de compromisos y conciliación con recaudación'}
           </p>
         </div>
 
@@ -130,7 +130,7 @@ export const Promises: React.FC = () => {
           onClick={handleExportCSV}
           leftIcon={<Download className="w-4 h-4" />}
         >
-          Exportar Lista (CSV)
+          Exportar CSV
         </Button>
       </div>
 

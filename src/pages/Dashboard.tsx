@@ -71,7 +71,7 @@ export const Dashboard: React.FC = () => {
   // Gráfico de Contacto (CD, CI, NC)
   const contactDonutData = useMemo(() => {
     return [
-      { name: 'Contacto Directo (CD)', value: metrics.cdCount, color: '#2563EB' },
+      { name: 'Contacto Directo (CD)', value: metrics.cdCount, color: '#0035C8' },
       { name: 'Contacto Indirecto (CI)', value: metrics.ciCount, color: '#F59E0B' },
       { name: 'No Contacto (NC)', value: metrics.ncCount, color: '#94A3B8' },
     ];
@@ -163,12 +163,12 @@ export const Dashboard: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            {isAsesor ? 'Mi Dashboard de Cobranzas' : 'Dashboard General de Cobranzas'}
+            {isAsesor ? 'Mi Dashboard' : 'Dashboard'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {isAsesor
-              ? `Productividad individual, contactabilidad y compromisos de pago · ${currentAdvisor?.name || currentUser?.name} (${currentAdvisor?.code || 'ASE-001'})`
-              : 'Monitoreo en tiempo real de cobertura, contactabilidad y compromisos de pago'}
+              ? `${currentAdvisor?.name || currentUser?.name} · Cartera personal`
+              : 'Control operativo de cobranzas'}
           </p>
         </div>
 
@@ -200,7 +200,7 @@ export const Dashboard: React.FC = () => {
                 onClick={() => navigate('/reportes')}
                 leftIcon={<TrendingUp className="w-3.5 h-3.5" />}
               >
-                Exportar Indicadores
+                Reportes
               </Button>
               <Button
                 variant="primary"
@@ -208,7 +208,7 @@ export const Dashboard: React.FC = () => {
                 onClick={() => navigate('/monitor')}
                 leftIcon={<Activity className="w-3.5 h-3.5" />}
               >
-                Monitor en Vivo
+                Monitor
               </Button>
             </>
           )}
@@ -222,9 +222,9 @@ export const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* KPI 1: Clientes Asignados */}
         <KpiCard
-          title={isAsesor ? "Mis Clientes Asignados" : "Clientes Asignados"}
+          title={isAsesor ? "Mis Clientes" : "Clientes Asignados"}
           value={metrics.totalAssignedCustomers.toLocaleString()}
-          subtitle={`${metrics.totalAssignedAccounts} cuentas activas en cartera`}
+          subtitle={`${metrics.totalAssignedAccounts} cuentas activas`}
           tooltipFormula={isAsesor ? "Clientes únicos asignados a tu cartera en el periodo." : "Conteo de clientes únicos con asignación vigente en el periodo filtrado."}
           icon={<Users className="w-5 h-5" />}
           accentColor="slate"
@@ -232,9 +232,9 @@ export const Dashboard: React.FC = () => {
 
         {/* KPI 2: Clientes Gestionados */}
         <KpiCard
-          title={isAsesor ? "Clientes Gestionados" : "Clientes Gestionados"}
+          title={isAsesor ? "Gestionados" : "Gestionados"}
           value={metrics.managedCustomers.toLocaleString()}
-          subtitle={`${metrics.totalInteractions} gestiones acumuladas`}
+          subtitle={`${metrics.totalInteractions} gestiones totales`}
           tooltipFormula="Clientes únicos asignados que registran al menos 1 gestión en el periodo."
           icon={<UserCheck className="w-5 h-5" />}
           accentColor="blue"
@@ -242,21 +242,21 @@ export const Dashboard: React.FC = () => {
 
         {/* KPI 3: Clientes Sin Gestión / Pendientes de Gestión */}
         <KpiCard
-          title={isAsesor ? "Clientes Pendientes de Gestión" : "Clientes Sin Gestión"}
+          title={isAsesor ? "Pendientes" : "Sin gestión"}
           value={metrics.unmanagedCustomers.toLocaleString()}
-          subtitle={isAsesor ? "Por contactar en el periodo" : "Clic para auditar clientes desatendidos"}
+          subtitle={isAsesor ? "Por contactar en el periodo" : "Cartera pendiente de contacto"}
           tooltipFormula="clientes_unicos_asignados – clientes_unicos_gestionados en el periodo."
           icon={<UserX className="w-5 h-5" />}
-          badge={{ text: 'Atención Requerida', variant: metrics.unmanagedCustomers > 0 ? 'danger' : 'success' }}
+          badge={{ text: 'Pendiente', variant: metrics.unmanagedCustomers > 0 ? 'danger' : 'success' }}
           accentColor="rose"
           onClick={() => navigate('/clientes?filter=sin_gestion')}
         />
 
         {/* KPI 4: Cobertura Operativa */}
         <KpiCard
-          title="Cobertura de Cartera"
+          title="Cobertura"
           value={formatPercent(metrics.coveragePercent)}
-          subtitle={isAsesor ? "Meta individual: 85.0%" : "Meta operacional: 85.0%"}
+          subtitle={isAsesor ? "Meta: 85.0%" : "Meta operativa: 85.0%"}
           tooltipFormula="(clientes_unicos_gestionados / clientes_unicos_asignados) × 100"
           icon={<Target className="w-5 h-5" />}
           badge={{
@@ -271,17 +271,17 @@ export const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Intensidad */}
         <KpiCard
-          title="Intensidad Promedio"
+          title="Intensidad"
           value={metrics.intensity.toFixed(2)}
-          subtitle="Gestiones por cliente gestionado"
-          tooltipFormula="total_gestiones / clientes_unicos_gestionados (según Anexo B del informe)"
+          subtitle="Gestiones por cliente"
+          tooltipFormula="total_gestiones / clientes_unicos_gestionados"
           icon={<Activity className="w-5 h-5" />}
           accentColor="blue"
         />
 
         {/* Contactabilidad Total */}
         <KpiCard
-          title="Contactabilidad (CD+CI)"
+          title="Contactabilidad"
           value={formatPercent(metrics.contactabilityPercent)}
           subtitle={`CD: ${metrics.cdPercent}% · CI: ${metrics.ciPercent}%`}
           tooltipFormula="((registros_CD + registros_CI) / (CD + CI + NC)) × 100"
@@ -291,7 +291,7 @@ export const Dashboard: React.FC = () => {
 
         {/* Promesas de Pago (PDP) */}
         <KpiCard
-          title={isAsesor ? "Mis Promesas de Pago (PDP)" : "Promesas de Pago (PDP)"}
+          title={isAsesor ? "Mis Promesas (PDP)" : "Promesas (PDP)"}
           value={metrics.pdpCount.toString()}
           subtitle={`Monto: ${formatPEN(metrics.pdpTotalAmount)}`}
           tooltipFormula="Compromisos de pago pactados (CD+) en el periodo seleccionado."
@@ -303,19 +303,19 @@ export const Dashboard: React.FC = () => {
         {/* Pagos de Cartera o Cumplimiento */}
         {isAsesor ? (
           <KpiCard
-            title="Pagos en Mi Cartera"
+            title="Pagos en Cartera"
             value={formatPEN(metrics.totalPaidAmount)}
-            subtitle={`${metrics.customersWithPayment} clientes con pago registrado`}
-            tooltipFormula="Suma total de abonos bancarios conciliados en tu cartera de clientes."
+            subtitle={`${metrics.customersWithPayment} clientes con pago`}
+            tooltipFormula="Suma total de abonos bancarios en tu cartera."
             icon={<CreditCard className="w-5 h-5" />}
             accentColor="emerald"
           />
         ) : (
           <KpiCard
-            title="Cumplimiento de Promesas"
+            title="Cumplimiento PDP"
             value={formatPercent(metrics.pdpComplianceRate)}
-            subtitle={`${metrics.pdpCompliedCount} compromisos honrados con pago`}
-            tooltipFormula="(PDP_cumplidas / PDP_evaluables) × 100"
+            subtitle={`${metrics.pdpCompliedCount} compromisos pagados`}
+            tooltipFormula="(PDP_cumplidas / PDP_exigibles) × 100"
             icon={<TrendingUp className="w-5 h-5" />}
             accentColor={metrics.pdpComplianceRate >= 60 ? 'emerald' : 'amber'}
             onClick={() => navigate('/promesas?tab=cumplida')}
@@ -331,12 +331,10 @@ export const Dashboard: React.FC = () => {
             <CardHeader>
               <div>
                 <CardTitle>
-                  {isAsesor ? 'Mi Evolución de Gestiones por Rango Horario' : 'Evolución de Gestiones por Rango Horario'}
+                  Contactabilidad horaria
                 </CardTitle>
                 <CardDescription>
-                  {isAsesor
-                    ? 'Volumen de intentos frente a contactos directos efectivos (CD) en tu jornada'
-                    : 'Volumen total de intentos frente a contactos efectivos directos (CD)'}
+                  Gestiones totales vs contactos directos (CD)
                 </CardDescription>
               </div>
               {!isAsesor && (
@@ -347,7 +345,7 @@ export const Dashboard: React.FC = () => {
                   rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
                   className="text-xs"
                 >
-                  Ver Monitor Completo
+                  Monitor
                 </Button>
               )}
             </CardHeader>
@@ -357,8 +355,8 @@ export const Dashboard: React.FC = () => {
                   <AreaChart data={hourlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorGestiones" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#2563EB" stopOpacity={0.4} />
-                        <stop offset="95%" stopColor="#2563EB" stopOpacity={0.0} />
+                        <stop offset="5%" stopColor="#0035C8" stopOpacity={0.4} />
+                        <stop offset="95%" stopColor="#0035C8" stopOpacity={0.0} />
                       </linearGradient>
                       <linearGradient id="colorCD" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#10A66A" stopOpacity={0.5} />
@@ -372,19 +370,19 @@ export const Dashboard: React.FC = () => {
                       contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
                       formatter={(val: any, name: any) => [val, name === 'gestiones' ? 'Total Gestiones' : 'Contacto Directo (CD)']}
                     />
-                    <Area type="monotone" dataKey="gestiones" stroke="#2563EB" strokeWidth={2} fillOpacity={1} fill="url(#colorGestiones)" />
+                    <Area type="monotone" dataKey="gestiones" stroke="#0035C8" strokeWidth={2} fillOpacity={1} fill="url(#colorGestiones)" />
                     <Area type="monotone" dataKey="contactoDirecto" stroke="#10A66A" strokeWidth={2} fillOpacity={1} fill="url(#colorCD)" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
               <div className="flex items-center justify-center gap-6 mt-3 text-xs text-slate-500">
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-blue-600 inline-block" />
-                  <span>Total Gestiones Realizadas</span>
+                  <span className="w-3 h-3 rounded-full bg-[#0035C8] inline-block" />
+                  <span>Gestiones totales</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-emerald-600 inline-block" />
-                  <span>Contactos Directos (CD)</span>
+                  <span>Contacto directo (CD)</span>
                 </div>
               </div>
             </CardContent>
@@ -396,9 +394,9 @@ export const Dashboard: React.FC = () => {
           <Card className="h-full flex flex-col justify-between">
             <CardHeader>
               <div>
-                <CardTitle>Composición del Contacto</CardTitle>
+                <CardTitle>Tipificación de contacto</CardTitle>
                 <CardDescription>
-                  {isAsesor ? 'Efectividad en mi gestión CD / CI / NC' : 'Clasificación tipificada CD / CI / NC'}
+                  Distribución CD / CI / NC
                 </CardDescription>
               </div>
             </CardHeader>
@@ -451,9 +449,9 @@ export const Dashboard: React.FC = () => {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Evolución Diaria de Productividad</CardTitle>
+              <CardTitle>Productividad diaria</CardTitle>
               <CardDescription>
-                Desempeño diario en gestiones realizadas, contactos directos (CD) y promesas generadas
+                Gestiones, contactos directos y promesas por fecha
               </CardDescription>
             </div>
             <Button
@@ -462,7 +460,7 @@ export const Dashboard: React.FC = () => {
               onClick={() => navigate('/gestiones')}
               className="text-xs"
             >
-              Ver Mis Gestiones
+              Mis Gestiones
             </Button>
           </CardHeader>
           <CardContent>
@@ -476,7 +474,7 @@ export const Dashboard: React.FC = () => {
                     contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
                   />
                   <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="gestiones" name="Total Gestiones" fill="#2563EB" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="gestiones" name="Total Gestiones" fill="#0035C8" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="contactoDirecto" name="Contactos Directos (CD)" fill="#10A66A" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="promesas" name="Promesas de Pago (PDP)" fill="#F59E0B" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -488,9 +486,9 @@ export const Dashboard: React.FC = () => {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Comparativo Operacional por Cartera Asignada</CardTitle>
+              <CardTitle>Comparativo por cartera</CardTitle>
               <CardDescription>
-                Balance entre clientes asignados, clientes gestionados y compromisos pactados
+                Asignados vs gestionados y promesas por cartera
               </CardDescription>
             </div>
             <Button
@@ -499,7 +497,7 @@ export const Dashboard: React.FC = () => {
               onClick={() => navigate('/asesores')}
               className="text-xs"
             >
-              Ver Detalle por Asesor
+              Detalle asesores
             </Button>
           </CardHeader>
           <CardContent>
@@ -514,7 +512,7 @@ export const Dashboard: React.FC = () => {
                   />
                   <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
                   <Bar dataKey="asignados" name="Clientes Asignados" fill="#94A3B8" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="gestionados" name="Clientes Gestionados" fill="#2563EB" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="gestionados" name="Clientes Gestionados" fill="#0035C8" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="promesas" name="Promesas de Pago (PDP)" fill="#10A66A" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>

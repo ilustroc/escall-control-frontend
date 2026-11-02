@@ -47,10 +47,10 @@ export const ImportHistory: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Historial y Trazabilidad de Cargas
+            Historial de cargas
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Bitácora inmutable de archivos importados, estado de validación y control de incidencias
+            Bitácora de archivos importados, estado de validación e incidencias
           </p>
         </div>
 
@@ -60,7 +60,7 @@ export const ImportHistory: React.FC = () => {
           onClick={() => navigate('/cargas')}
           leftIcon={<UploadCloud className="w-4 h-4" />}
         >
-          Cargar Nuevo Archivo
+          Nueva importación
         </Button>
       </div>
 
