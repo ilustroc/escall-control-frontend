@@ -81,13 +81,31 @@ export function filterPromises(promises: PaymentPromise[], filters: GlobalFilter
   });
 }
 
-export function filterPayments(payments: Payment[], filters: GlobalFilterState): Payment[] {
+export function filterPayments(
+  payments: Payment[],
+  filters: GlobalFilterState,
+  customers?: Customer[]
+): Payment[] {
+  let advisorCustomerIds: Set<string> | null = null;
+  if (filters.advisorId !== 'todos' && customers && customers.length > 0) {
+    advisorCustomerIds = new Set(
+      customers.filter(c => c.assignedAdvisorId === filters.advisorId).map(c => c.id)
+    );
+  }
+
   return payments.filter(p => {
     if (filters.period !== 'todos' && p.period !== filters.period) {
       return false;
     }
     if (filters.portfolioId !== 'todos' && p.portfolioId !== filters.portfolioId) {
       return false;
+    }
+    if (filters.advisorId !== 'todos') {
+      if (p.advisorId) {
+        if (p.advisorId !== filters.advisorId) return false;
+      } else if (advisorCustomerIds) {
+        if (!advisorCustomerIds.has(p.customerId)) return false;
+      }
     }
     return true;
   });
@@ -103,7 +121,7 @@ export function calculateMetrics(
   const fCustomers = filterCustomers(customers, filters);
   const fInteractions = filterInteractions(interactions, filters);
   const fPromises = filterPromises(promises, filters);
-  const fPayments = filterPayments(payments, filters);
+  const fPayments = filterPayments(payments, filters, customers);
 
   const totalAssignedCustomers = fCustomers.length;
   

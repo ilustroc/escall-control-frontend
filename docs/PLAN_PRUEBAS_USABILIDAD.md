@@ -65,9 +65,9 @@ Las pruebas deben realizarse con usuarios representativos (o evaluadores docente
 
 ---
 
-### 2.4 Tarea 4 (Flujo D — Analista / Supervisor): Generación y Exportación de Reportes
-- **Perfil sugerido:** Supervisor o Analista.
-- **Escenario:** La gerencia solicita el resumen ejecutivo de indicadores de cobranza para la Cartera A.
+### 2.4 Tarea 4 (Flujo D — Administrador / Analista / Supervisor): Generación y Exportación de Reportes
+- **Perfil sugerido:** Administrador, Analista o Supervisor.
+- **Escenario:** La administración solicita el resumen ejecutivo de indicadores de cobranza para la Cartera A.
 - **Instrucción para el participante:**  
   *«Dirígete a Reportes, filtra la información para la 'Cartera A — Banca Consumo & Tarjetas', selecciona el tipo 'Resumen Ejecutivo', inspecciona la previsualización en pantalla y descarga el archivo CSV correspondiente.»*
 - **Recorrido óptimo:**
@@ -79,6 +79,21 @@ Las pruebas deben realizarse con usuarios representativos (o evaluadores docente
 
 ---
 
+### 2.5 Tarea 5 (Flujo F — Asesor): Consulta y Aislamiento de Cartera Individual
+- **Perfil sugerido:** Asesor de Cobranzas (`asesor@escall.pe`).
+- **Escenario:** Como asesora de cobranzas (`Ana Mendoza Chávez`), necesitas consultar tus clientes asignados, filtrar los desatendidos y revisar tus promesas de pago sin acceder a información de otros asesores.
+- **Instrucción para el participante:**  
+  *«Ingresa como Asesor, revisa tu Dashboard personal, accede a 'Mis Clientes', filtra aquellos en estado 'Sin Gestión', ingresa a la ficha 360° de uno de ellos y comprueba que en 'Mis Gestiones' y 'Mis Promesas' solo se muestran datos de tu gestión.»*
+- **Recorrido óptimo:**
+  1. Cambiar a rol *Asesor* desde el selector superior o login.
+  2. Verificar en el `/dashboard` los 8 KPIs individuales y la evolución diaria de productividad.
+  3. Navegar a `/clientes` y constatar que el selector de asesor se encuentra fijo en tu cartera.
+  4. Filtrar por *«Sin Gestión»* y abrir la Ficha 360° de un deudor asignado.
+  5. Ir a `/promesas` y constatar que solo figuran compromisos generados por tu usuario (`ASE-001`).
+- **Criterio de éxito:** Navegar entre las vistas individuales y verificar el aislamiento en menos de 40 segundos.
+
+---
+
 ## 3. Matriz de Registro y Medición de Resultados
 
 | Participante | Rol / Perfil | Tarea Evaluada | Éxito (1-3) | Tiempo (seg) | Errores cometidos | Dificultad SEQ (1-5) | Comentarios / Dudas expresadas |
@@ -86,7 +101,8 @@ Las pruebas deben realizarse con usuarios representativos (o evaluadores docente
 | *Ej. Docente 1* | Supervisor | Tarea 1 (Sin Gestión) | | | | | |
 | *Ej. Docente 1* | Supervisor | Tarea 2 (Ficha 360°) | | | | | |
 | *Ej. Docente 2* | Analista | Tarea 3 (Wizard Carga) | | | | | |
-| *Ej. Docente 2* | Analista | Tarea 4 (Reporte) | | | | | |
+| *Ej. Docente 2* | Administrador | Tarea 4 (Reporte) | | | | | |
+| *Ej. Docente 3* | Asesor | Tarea 5 (Aislamiento Cartera) | | | | | |
 
 *Escala de Éxito:* **1:** Éxito autónomo sin dudas · **2:** Éxito con vacilación menor · **3:** Fallo o abandono.  
 *Escala SEQ:* **1:** Muy difícil · **2:** Difícil · **3:** Neutral · **4:** Fácil · **5:** Muy fácil e intuitivo.

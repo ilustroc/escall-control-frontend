@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useFilters } from '../context/FilterContext';
+import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
 import { PaymentPromise, PromiseStatus } from '../types';
 import { FilterBar } from '../components/ui/FilterBar';
@@ -26,6 +27,8 @@ export const Promises: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { filters } = useFilters();
+  const { role, currentUser } = useAuth();
+  const isAsesor = role === 'asesor';
 
   const tabParam = searchParams.get('tab') as PromiseStatus | 'todas' | null;
   const advisorParam = searchParams.get('advisorId');
@@ -41,14 +44,21 @@ export const Promises: React.FC = () => {
 
   const promises = storage.getPromises();
 
-  // Filtrado
+  // Filtrado con aislamiento estricto
   const filteredPromises = useMemo(() => {
     return promises.filter(p => {
+      // Regla de aislamiento para Asesor: únicamente promesas asociadas a sus gestiones
+      if (isAsesor) {
+        const myAdvisorId = currentUser?.advisorId || 'adv-01';
+        if (p.advisorId !== myAdvisorId) return false;
+      } else {
+        if (filters.advisorId !== 'todos' && p.advisorId !== filters.advisorId) return false;
+        if (advisorParam && p.advisorId !== advisorParam) return false;
+      }
+
       // Filtros globales
       if (filters.period !== 'todos' && p.period !== filters.period) return false;
       if (filters.portfolioId !== 'todos' && p.portfolioId !== filters.portfolioId) return false;
-      if (filters.advisorId !== 'todos' && p.advisorId !== filters.advisorId) return false;
-      if (advisorParam && p.advisorId !== advisorParam) return false;
 
       // Pestaña de estado
       if (activeTab !== 'todas' && p.status !== activeTab) return false;
@@ -64,14 +74,19 @@ export const Promises: React.FC = () => {
       }
       return true;
     });
-  }, [promises, filters, advisorParam, activeTab, searchTerm]);
+  }, [promises, filters, isAsesor, currentUser?.advisorId, advisorParam, activeTab, searchTerm]);
 
   // Contadores por estado para las pestañas
   const counts = useMemo(() => {
     const base = promises.filter(p => {
+      if (isAsesor) {
+        const myAdvisorId = currentUser?.advisorId || 'adv-01';
+        if (p.advisorId !== myAdvisorId) return false;
+      } else {
+        if (filters.advisorId !== 'todos' && p.advisorId !== filters.advisorId) return false;
+      }
       if (filters.period !== 'todos' && p.period !== filters.period) return false;
       if (filters.portfolioId !== 'todos' && p.portfolioId !== filters.portfolioId) return false;
-      if (filters.advisorId !== 'todos' && p.advisorId !== filters.advisorId) return false;
       return true;
     });
 
@@ -84,7 +99,7 @@ export const Promises: React.FC = () => {
       incumplida: base.filter(p => p.status === 'incumplida').length,
       montoTotal: base.reduce((acc, p) => acc + p.amount, 0),
     };
-  }, [promises, filters]);
+  }, [promises, filters, isAsesor, currentUser?.advisorId]);
 
   const handleExportCSV = () => {
     let csv = 'id_pdp,dni,cliente,cartera,asesor,fecha_compromiso,monto_pdp,estado,monto_pagado,id_pago\n';
@@ -100,10 +115,12 @@ export const Promises: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Control de Promesas de Pago (PDP)
+            {isAsesor ? 'Mis Promesas de Pago (PDP)' : 'Control de Promesas de Pago (PDP)'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Auditoría de compromisos, fechas límites y conciliación con recaudación
+            {isAsesor
+              ? 'Compromisos pactados en mis gestiones, montos comprometidos y seguimiento de cumplimiento'
+              : 'Auditoría de compromisos, fechas límites y conciliación con recaudación'}
           </p>
         </div>
 
@@ -113,35 +130,64 @@ export const Promises: React.FC = () => {
           onClick={handleExportCSV}
           leftIcon={<Download className="w-4 h-4" />}
         >
-          Exportar PDP (CSV)
+          Exportar Lista (CSV)
         </Button>
       </div>
-
-      {/* Flujo C Banner si es vencida */}
-      {activeTab === 'vencida' && (
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-xs text-amber-900 animate-in fade-in">
-          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
-          <div>
-            <span className="font-bold text-amber-950 block">
-              Flujo C: Supervisión de Promesas de Pago Vencidas
-            </span>
-            <span>
-              Mostrando compromisos con fecha límite expirada sin confirmación de pago. Haz clic en el cliente para revisar gestiones e intentar una renegociación.
-            </span>
-          </div>
-        </div>
-      )}
 
       {/* Filter Bar */}
       <FilterBar />
 
-      {/* Status Tabs Navigation */}
-      <div className="flex border-b border-slate-200 gap-2 overflow-x-auto">
+      {/* Summary KPI Cards Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <CalendarClock className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="text-[11px] text-slate-500 font-medium uppercase tracking-wider block">
+              Monto Comprometido Total
+            </span>
+            <span className="text-lg font-bold text-slate-900">
+              {formatPEN(counts.montoTotal)}
+            </span>
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <Clock className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="text-[11px] text-slate-500 font-medium uppercase tracking-wider block">
+              Compromisos Próximos a Vencer
+            </span>
+            <span className="text-lg font-bold text-amber-600">
+              {counts.vence_hoy} promesas
+            </span>
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <CheckCircle className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="text-[11px] text-slate-500 font-medium uppercase tracking-wider block">
+              Cumplidas con Abono
+            </span>
+            <span className="text-lg font-bold text-emerald-600">
+              {counts.cumplida} promesas
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs by Status */}
+      <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto scrollbar-none">
         <button
           onClick={() => {
             setActiveTab('todas');
-            searchParams.delete('tab');
-            setSearchParams(searchParams);
+            setSearchParams({});
           }}
           className={`py-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors ${
             activeTab === 'todas'
@@ -224,7 +270,7 @@ export const Promises: React.FC = () => {
 
             <div className="w-full sm:w-72">
               <Input
-                placeholder="Buscar por cliente, DNI o asesor..."
+                placeholder="Buscar por cliente, DNI o tipificación..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 leftIcon={<Search className="w-4 h-4" />}
@@ -251,7 +297,7 @@ export const Promises: React.FC = () => {
                   <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-4">Fecha Límite</th>
                     <th className="py-3 px-4">Cliente / DNI</th>
-                    <th className="py-3 px-4">Asesor</th>
+                    <th className="py-3 px-4">{isAsesor ? 'Cartera' : 'Asesor'}</th>
                     <th className="py-3 px-4 text-right">Monto Pactado</th>
                     <th className="py-3 px-4 text-center">Estado</th>
                     <th className="py-3 px-4 text-right">Abono Vinculado</th>
@@ -277,8 +323,14 @@ export const Promises: React.FC = () => {
                         <span className="text-[10px] font-mono text-slate-500">DNI: {item.customerDoc}</span>
                       </td>
                       <td className="py-3 px-4 text-slate-700">
-                        <span className="font-medium block">{item.advisorName}</span>
-                        <span className="text-[10px] text-slate-400">{item.portfolioName.split('—')[0]}</span>
+                        {isAsesor ? (
+                          <span className="block font-medium">{item.portfolioName.split('—')[0]}</span>
+                        ) : (
+                          <>
+                            <span className="font-medium block">{item.advisorName}</span>
+                            <span className="text-[10px] text-slate-400">{item.portfolioName.split('—')[0]}</span>
+                          </>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
                         {formatPEN(item.amount)}

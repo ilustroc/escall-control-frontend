@@ -43,7 +43,14 @@ export const App: React.FC = () => {
               }
             >
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/monitor" element={<Monitor />} />
+              <Route
+                path="/monitor"
+                element={
+                  <ProtectedRoute allowedRoles={['administrador', 'analista', 'supervisor']}>
+                    <Monitor />
+                  </ProtectedRoute>
+                }
+              />
               
               <Route
                 path="/centro-control"
@@ -54,12 +61,26 @@ export const App: React.FC = () => {
                 }
               />
 
-              <Route path="/asesores" element={<Advisors />} />
+              <Route
+                path="/asesores"
+                element={
+                  <ProtectedRoute allowedRoles={['administrador', 'analista', 'supervisor']}>
+                    <Advisors />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/gestiones" element={<Interactions />} />
               <Route path="/clientes" element={<Customers />} />
               <Route path="/clientes/:id" element={<CustomerDetail />} />
               <Route path="/promesas" element={<Promises />} />
-              <Route path="/pagos" element={<Payments />} />
+              <Route
+                path="/pagos"
+                element={
+                  <ProtectedRoute allowedRoles={['administrador', 'analista', 'supervisor']}>
+                    <Payments />
+                  </ProtectedRoute>
+                }
+              />
 
               <Route
                 path="/cargas"
@@ -79,16 +100,16 @@ export const App: React.FC = () => {
                 }
               />
 
+              <Route path="/alertas" element={<Alerts />} />
+
               <Route
-                path="/alertas"
+                path="/reportes"
                 element={
                   <ProtectedRoute allowedRoles={['administrador', 'analista', 'supervisor']}>
-                    <Alerts />
+                    <Reports />
                   </ProtectedRoute>
                 }
               />
-
-              <Route path="/reportes" element={<Reports />} />
 
               {/* Admin only routes */}
               <Route

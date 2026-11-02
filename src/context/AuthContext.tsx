@@ -17,15 +17,25 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('escall_current_user');
+    const users = storage.getUsers();
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        // Migración controlada de sesión: si el usuario guardado tenía rol 'gerencia'
+        if (parsed.role === 'gerencia' || parsed.email === 'gerencia@escall.pe') {
+          return users.find(u => u.role === 'administrador') || users[0] || null;
+        }
+        // Asegurar que el usuario guardado conserve su advisorId si es asesor
+        if (parsed.role === 'asesor' && !parsed.advisorId) {
+          const matched = users.find(u => u.id === parsed.id || u.role === 'asesor');
+          if (matched) return matched;
+        }
+        return parsed;
       } catch (e) {
         return null;
       }
     }
     // Default demo user: Supervisor (el rol más evaluado en el informe)
-    const users = storage.getUsers();
     return users.find(u => u.role === 'supervisor') || users[0] || null;
   });
 

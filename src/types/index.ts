@@ -1,4 +1,4 @@
-export type UserRole = 'administrador' | 'analista' | 'supervisor' | 'gerencia';
+export type UserRole = 'administrador' | 'analista' | 'supervisor' | 'asesor';
 
 export interface User {
   id: string;
@@ -8,6 +8,7 @@ export interface User {
   status: 'activo' | 'inactivo';
   lastLogin?: string;
   avatar?: string;
+  advisorId?: string; // Vinculación con asesor operativo para rol Asesor
 }
 
 export interface Portfolio {
@@ -121,6 +122,7 @@ export interface Payment {
   promiseId?: string; // Vinculación con PDP
   reconciled: boolean; // Conciliado
   period: string;
+  advisorId?: string; // Asesor asignado al deudor
 }
 
 export interface ImportBatch {

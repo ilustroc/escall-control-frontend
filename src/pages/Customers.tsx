@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useFilters } from '../context/FilterContext';
+import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
 import { Customer } from '../types';
 import { FilterBar } from '../components/ui/FilterBar';
@@ -28,6 +29,8 @@ export const Customers: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { filters } = useFilters();
+  const { role, currentUser } = useAuth();
+  const isAsesor = role === 'asesor';
 
   const filterParam = searchParams.get('filter'); // 'sin_gestion'
   const advisorParam = searchParams.get('advisorId');
@@ -58,14 +61,21 @@ export const Customers: React.FC = () => {
     return ids;
   }, [interactions, filters.period]);
 
-  // Filtrado principal
+  // Filtrado principal con aislamiento estricto para Asesor
   const filteredCustomers = useMemo(() => {
     return customers.filter(c => {
+      // Regla de aislamiento para Asesor: únicamente sus clientes asignados
+      if (isAsesor) {
+        const myAdvisorId = currentUser?.advisorId || 'adv-01';
+        if (c.assignedAdvisorId !== myAdvisorId) return false;
+      } else {
+        if (filters.advisorId !== 'todos' && c.assignedAdvisorId !== filters.advisorId) return false;
+        if (advisorParam && c.assignedAdvisorId !== advisorParam) return false;
+      }
+
       // Filtros globales
       if (filters.period !== 'todos' && c.period !== filters.period) return false;
       if (filters.portfolioId !== 'todos' && c.portfolioId !== filters.portfolioId) return false;
-      if (filters.advisorId !== 'todos' && c.assignedAdvisorId !== filters.advisorId) return false;
-      if (advisorParam && c.assignedAdvisorId !== advisorParam) return false;
 
       // Filtro de gestión (Gestionado vs Sin Gestión)
       const isManaged = managedCustomerIds.has(c.id);
@@ -86,7 +96,7 @@ export const Customers: React.FC = () => {
 
       return true;
     });
-  }, [customers, filters, advisorParam, managementFilter, searchTerm, managedCustomerIds]);
+  }, [customers, filters, advisorParam, isAsesor, currentUser?.advisorId, managementFilter, searchTerm, managedCustomerIds]);
 
   // Paginación
   const totalPages = Math.ceil(filteredCustomers.length / pageSize) || 1;
@@ -110,10 +120,12 @@ export const Customers: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Directorio de Clientes de Cobranza
+            {isAsesor ? 'Mis Clientes Asignados' : 'Directorio de Clientes de Cobranza'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Buscador consolidado, asignaciones vigentes y trazabilidad de contacto
+            {isAsesor
+              ? 'Listado de deudores asignados a tu cartera, búsqueda por DNI/nombre y estado de atención'
+              : 'Buscador consolidado, asignaciones vigentes y trazabilidad de contacto'}
           </p>
         </div>
 

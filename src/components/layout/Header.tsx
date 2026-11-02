@@ -26,7 +26,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
     administrador: { label: 'Administrador', color: 'bg-purple-100 text-purple-800 border-purple-200' },
     analista: { label: 'Analista de Cobranzas', color: 'bg-blue-100 text-blue-800 border-blue-200' },
     supervisor: { label: 'Supervisor Operativo', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-    gerencia: { label: 'Gerencia (Consulta)', color: 'bg-amber-100 text-amber-800 border-amber-200' },
+    asesor: { label: 'Asesor de Cobranzas', color: 'bg-amber-100 text-amber-800 border-amber-200' },
   };
 
   const handleReset = () => {
@@ -66,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
             <span className="hidden xl:inline-block text-[11px] font-bold uppercase text-slate-500 px-2">
               Rol Demo:
             </span>
-            {(['supervisor', 'analista', 'gerencia', 'administrador'] as UserRole[]).map(r => (
+            {(['supervisor', 'analista', 'asesor', 'administrador'] as UserRole[]).map(r => (
               <button
                 key={r}
                 onClick={() => switchRole(r)}

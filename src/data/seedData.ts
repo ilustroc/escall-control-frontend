@@ -42,12 +42,13 @@ export const INITIAL_USERS: User[] = [
   },
   {
     id: 'usr-4',
-    name: 'Patricia Morales Vega',
-    email: 'gerencia@escall.pe',
-    role: 'gerencia',
+    name: 'Ana Mendoza Chávez',
+    email: 'asesor@escall.pe',
+    role: 'asesor',
     status: 'activo',
-    lastLogin: '2026-11-01 19:30',
-    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=120&auto=format&fit=crop&q=80',
+    advisorId: 'adv-01',
+    lastLogin: '2026-11-02 08:30',
+    avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=120&auto=format&fit=crop&q=80',
   },
 ];
 
@@ -83,7 +84,7 @@ export const INITIAL_ADVISORS: Advisor[] = [
     portfolioId: 'port-1',
     portfolioName: 'Cartera A — Banca Consumo & Tarjetas',
     status: 'activo',
-    email: 'amendoza@escall.pe',
+    email: 'asesor@escall.pe',
     targetInteractions: 90,
   },
   {
@@ -428,6 +429,7 @@ export function generateSeedData() {
             promiseId: pId,
             reconciled: true,
             period: '202611',
+            advisorId: cust.assignedAdvisorId,
           };
           payments.push(paymentObj);
         }
@@ -477,6 +479,7 @@ export function generateSeedData() {
         operationNumber: `OP-DIR-${950000 + p}`,
         reconciled: false, // Conciliación pendiente demostrativa
         period: '202611',
+        advisorId: cust.assignedAdvisorId,
       });
     }
   }

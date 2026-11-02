@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFilters } from '../context/FilterContext';
+import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
 import { calculateMetrics, formatPEN, formatPercent } from '../services/metrics';
 import { FilterBar } from '../components/ui/FilterBar';
@@ -17,6 +18,7 @@ import {
   CalendarClock,
   ArrowRight,
   TrendingUp,
+  CreditCard,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -37,6 +39,9 @@ import {
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { filters } = useFilters();
+  const { role, currentUser } = useAuth();
+
+  const isAsesor = role === 'asesor';
 
   const customers = storage.getCustomers();
   const interactions = storage.getInteractions();
@@ -44,9 +49,24 @@ export const Dashboard: React.FC = () => {
   const payments = storage.getPayments();
   const advisors = storage.getAdvisors();
 
+  // En forzamiento de seguridad: si es asesor, solo consulta su propio advisorId
+  const effectiveFilters = useMemo(() => {
+    if (isAsesor && currentUser?.advisorId) {
+      return { ...filters, advisorId: currentUser.advisorId };
+    }
+    return filters;
+  }, [filters, isAsesor, currentUser?.advisorId]);
+
+  const currentAdvisor = useMemo(() => {
+    if (isAsesor && currentUser?.advisorId) {
+      return advisors.find(a => a.id === currentUser.advisorId) || null;
+    }
+    return null;
+  }, [isAsesor, currentUser?.advisorId, advisors]);
+
   const metrics = useMemo(() => {
-    return calculateMetrics(customers, interactions, promises, payments, filters);
-  }, [customers, interactions, promises, payments, filters]);
+    return calculateMetrics(customers, interactions, promises, payments, effectiveFilters);
+  }, [customers, interactions, promises, payments, effectiveFilters]);
 
   // Gráfico de Contacto (CD, CI, NC)
   const contactDonutData = useMemo(() => {
@@ -64,9 +84,9 @@ export const Dashboard: React.FC = () => {
     hours.forEach(h => map.set(h, { total: 0, cd: 0 }));
 
     interactions.forEach(i => {
-      if (filters.period !== 'todos' && i.period !== filters.period) return;
-      if (filters.portfolioId !== 'todos' && i.portfolioId !== filters.portfolioId) return;
-      if (filters.advisorId !== 'todos' && i.advisorId !== filters.advisorId) return;
+      if (effectiveFilters.period !== 'todos' && i.period !== effectiveFilters.period) return;
+      if (effectiveFilters.portfolioId !== 'todos' && i.portfolioId !== effectiveFilters.portfolioId) return;
+      if (effectiveFilters.advisorId !== 'todos' && i.advisorId !== effectiveFilters.advisorId) return;
 
       const hourStr = `${i.dateTime.slice(11, 13)}:00`;
       if (map.has(hourStr)) {
@@ -81,15 +101,48 @@ export const Dashboard: React.FC = () => {
       gestiones: map.get(h)?.total || 0,
       contactoDirecto: map.get(h)?.cd || 0,
     }));
-  }, [interactions, filters]);
+  }, [interactions, effectiveFilters]);
 
-  // Comparativo de Rendimiento por Cartera
+  // Evolución diaria de productividad (específica para el rol asesor)
+  const dailyProductivityData = useMemo(() => {
+    const days = [
+      { date: '2026-11-01', label: '01 Nov' },
+      { date: '2026-11-02', label: '02 Nov' },
+    ];
+
+    return days.map(d => {
+      const dayInts = interactions.filter(i => {
+        if (effectiveFilters.period !== 'todos' && i.period !== effectiveFilters.period) return false;
+        if (effectiveFilters.portfolioId !== 'todos' && i.portfolioId !== effectiveFilters.portfolioId) return false;
+        if (effectiveFilters.advisorId !== 'todos' && i.advisorId !== effectiveFilters.advisorId) return false;
+        return i.dateTime.startsWith(d.date);
+      });
+
+      const dayProms = promises.filter(p => {
+        if (effectiveFilters.period !== 'todos' && p.period !== effectiveFilters.period) return false;
+        if (effectiveFilters.portfolioId !== 'todos' && p.portfolioId !== effectiveFilters.portfolioId) return false;
+        if (effectiveFilters.advisorId !== 'todos' && p.advisorId !== effectiveFilters.advisorId) return false;
+        return p.creationDate === d.date;
+      });
+
+      const cdCount = dayInts.filter(i => i.contactType === 'CD').length;
+
+      return {
+        dia: d.label,
+        gestiones: dayInts.length,
+        contactoDirecto: cdCount,
+        promesas: dayProms.length,
+      };
+    });
+  }, [interactions, promises, effectiveFilters]);
+
+  // Comparativo de Rendimiento por Cartera (para supervisor/analista/admin)
   const portfolioComparisonData = useMemo(() => {
     const ports = storage.getPortfolios();
     return ports.map(p => {
-      const pCusts = customers.filter(c => c.portfolioId === p.id && (filters.period === 'todos' || c.period === filters.period));
-      const pInts = interactions.filter(i => i.portfolioId === p.id && (filters.period === 'todos' || i.period === filters.period));
-      const pProms = promises.filter(pr => pr.portfolioId === p.id && (filters.period === 'todos' || pr.period === filters.period));
+      const pCusts = customers.filter(c => c.portfolioId === p.id && (effectiveFilters.period === 'todos' || c.period === effectiveFilters.period));
+      const pInts = interactions.filter(i => i.portfolioId === p.id && (effectiveFilters.period === 'todos' || i.period === effectiveFilters.period));
+      const pProms = promises.filter(pr => pr.portfolioId === p.id && (effectiveFilters.period === 'todos' || pr.period === effectiveFilters.period));
       
       const managedIds = new Set(pInts.map(i => i.customerId));
       const cov = pCusts.length > 0 ? (managedIds.size / pCusts.length) * 100 : 0;
@@ -102,7 +155,7 @@ export const Dashboard: React.FC = () => {
         cobertura: Number(cov.toFixed(1)),
       };
     });
-  }, [customers, interactions, promises, filters]);
+  }, [customers, interactions, promises, effectiveFilters]);
 
   return (
     <div className="space-y-6">
@@ -110,51 +163,76 @@ export const Dashboard: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Dashboard General de Cobranzas
+            {isAsesor ? 'Mi Dashboard de Cobranzas' : 'Dashboard General de Cobranzas'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Monitoreo en tiempo real de cobertura, contactabilidad y compromisos de pago
+            {isAsesor
+              ? `Productividad individual, contactabilidad y compromisos de pago · ${currentAdvisor?.name || currentUser?.name} (${currentAdvisor?.code || 'ASE-001'})`
+              : 'Monitoreo en tiempo real de cobertura, contactabilidad y compromisos de pago'}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/reportes')}
-            leftIcon={<TrendingUp className="w-3.5 h-3.5" />}
-          >
-            Exportar Indicadores
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => navigate('/monitor')}
-            leftIcon={<Activity className="w-3.5 h-3.5" />}
-          >
-            Monitor en Vivo
-          </Button>
+          {isAsesor ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/clientes')}
+                leftIcon={<UserCheck className="w-3.5 h-3.5" />}
+              >
+                Mis Clientes
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('/gestiones')}
+                leftIcon={<PhoneCall className="w-3.5 h-3.5" />}
+              >
+                Mis Gestiones
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/reportes')}
+                leftIcon={<TrendingUp className="w-3.5 h-3.5" />}
+              >
+                Exportar Indicadores
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('/monitor')}
+                leftIcon={<Activity className="w-3.5 h-3.5" />}
+              >
+                Monitor en Vivo
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
       {/* Persistent Filter Bar */}
       <FilterBar />
 
-      {/* Top Priority Operational KPIs (Flujo A) */}
+      {/* Top Priority Operational KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* KPI 1: Clientes Asignados */}
         <KpiCard
-          title="Clientes Asignados"
+          title={isAsesor ? "Mis Clientes Asignados" : "Clientes Asignados"}
           value={metrics.totalAssignedCustomers.toLocaleString()}
           subtitle={`${metrics.totalAssignedAccounts} cuentas activas en cartera`}
-          tooltipFormula="Conteo de clientes únicos con asignación vigente en el periodo filtrado."
+          tooltipFormula={isAsesor ? "Clientes únicos asignados a tu cartera en el periodo." : "Conteo de clientes únicos con asignación vigente en el periodo filtrado."}
           icon={<Users className="w-5 h-5" />}
           accentColor="slate"
         />
 
         {/* KPI 2: Clientes Gestionados */}
         <KpiCard
-          title="Clientes Gestionados"
+          title={isAsesor ? "Clientes Gestionados" : "Clientes Gestionados"}
           value={metrics.managedCustomers.toLocaleString()}
           subtitle={`${metrics.totalInteractions} gestiones acumuladas`}
           tooltipFormula="Clientes únicos asignados que registran al menos 1 gestión en el periodo."
@@ -162,11 +240,11 @@ export const Dashboard: React.FC = () => {
           accentColor="blue"
         />
 
-        {/* KPI 3: Clientes Sin Gestión (CRÍTICO PARA FLUJO A) */}
+        {/* KPI 3: Clientes Sin Gestión / Pendientes de Gestión */}
         <KpiCard
-          title="Clientes Sin Gestión"
+          title={isAsesor ? "Clientes Pendientes de Gestión" : "Clientes Sin Gestión"}
           value={metrics.unmanagedCustomers.toLocaleString()}
-          subtitle="Clic para auditar clientes desatendidos"
+          subtitle={isAsesor ? "Por contactar en el periodo" : "Clic para auditar clientes desatendidos"}
           tooltipFormula="clientes_unicos_asignados – clientes_unicos_gestionados en el periodo."
           icon={<UserX className="w-5 h-5" />}
           badge={{ text: 'Atención Requerida', variant: metrics.unmanagedCustomers > 0 ? 'danger' : 'success' }}
@@ -178,7 +256,7 @@ export const Dashboard: React.FC = () => {
         <KpiCard
           title="Cobertura de Cartera"
           value={formatPercent(metrics.coveragePercent)}
-          subtitle="Meta operacional: 85.0%"
+          subtitle={isAsesor ? "Meta individual: 85.0%" : "Meta operacional: 85.0%"}
           tooltipFormula="(clientes_unicos_gestionados / clientes_unicos_asignados) × 100"
           icon={<Target className="w-5 h-5" />}
           badge={{
@@ -213,7 +291,7 @@ export const Dashboard: React.FC = () => {
 
         {/* Promesas de Pago (PDP) */}
         <KpiCard
-          title="Promesas de Pago (PDP)"
+          title={isAsesor ? "Mis Promesas de Pago (PDP)" : "Promesas de Pago (PDP)"}
           value={metrics.pdpCount.toString()}
           subtitle={`Monto: ${formatPEN(metrics.pdpTotalAmount)}`}
           tooltipFormula="Compromisos de pago pactados (CD+) en el periodo seleccionado."
@@ -222,16 +300,27 @@ export const Dashboard: React.FC = () => {
           onClick={() => navigate('/promesas')}
         />
 
-        {/* Cumplimiento PDP */}
-        <KpiCard
-          title="Cumplimiento de Promesas"
-          value={formatPercent(metrics.pdpComplianceRate)}
-          subtitle={`${metrics.pdpCompliedCount} compromisos honrados con pago`}
-          tooltipFormula="(PDP_cumplidas / PDP_evaluables) × 100"
-          icon={<TrendingUp className="w-5 h-5" />}
-          accentColor={metrics.pdpComplianceRate >= 60 ? 'emerald' : 'amber'}
-          onClick={() => navigate('/promesas?tab=cumplida')}
-        />
+        {/* Pagos de Cartera o Cumplimiento */}
+        {isAsesor ? (
+          <KpiCard
+            title="Pagos en Mi Cartera"
+            value={formatPEN(metrics.totalPaidAmount)}
+            subtitle={`${metrics.customersWithPayment} clientes con pago registrado`}
+            tooltipFormula="Suma total de abonos bancarios conciliados en tu cartera de clientes."
+            icon={<CreditCard className="w-5 h-5" />}
+            accentColor="emerald"
+          />
+        ) : (
+          <KpiCard
+            title="Cumplimiento de Promesas"
+            value={formatPercent(metrics.pdpComplianceRate)}
+            subtitle={`${metrics.pdpCompliedCount} compromisos honrados con pago`}
+            tooltipFormula="(PDP_cumplidas / PDP_evaluables) × 100"
+            icon={<TrendingUp className="w-5 h-5" />}
+            accentColor={metrics.pdpComplianceRate >= 60 ? 'emerald' : 'amber'}
+            onClick={() => navigate('/promesas?tab=cumplida')}
+          />
+        )}
       </div>
 
       {/* Main Charts Row */}
@@ -241,20 +330,26 @@ export const Dashboard: React.FC = () => {
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>Evolución de Gestiones por Rango Horario</CardTitle>
+                <CardTitle>
+                  {isAsesor ? 'Mi Evolución de Gestiones por Rango Horario' : 'Evolución de Gestiones por Rango Horario'}
+                </CardTitle>
                 <CardDescription>
-                  Volumen total de intentos frente a contactos efectivos directos (CD)
+                  {isAsesor
+                    ? 'Volumen de intentos frente a contactos directos efectivos (CD) en tu jornada'
+                    : 'Volumen total de intentos frente a contactos efectivos directos (CD)'}
                 </CardDescription>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate('/monitor')}
-                rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                className="text-xs"
-              >
-                Ver Monitor Completo
-              </Button>
+              {!isAsesor && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate('/monitor')}
+                  rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                  className="text-xs"
+                >
+                  Ver Monitor Completo
+                </Button>
+              )}
             </CardHeader>
             <CardContent>
               <div className="h-72 w-full">
@@ -302,7 +397,9 @@ export const Dashboard: React.FC = () => {
             <CardHeader>
               <div>
                 <CardTitle>Composición del Contacto</CardTitle>
-                <CardDescription>Clasificación tipificada CD / CI / NC</CardDescription>
+                <CardDescription>
+                  {isAsesor ? 'Efectividad en mi gestión CD / CI / NC' : 'Clasificación tipificada CD / CI / NC'}
+                </CardDescription>
               </div>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col items-center justify-center">
@@ -349,43 +446,82 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Comparativa por Cartera */}
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>Comparativo Operacional por Cartera Asignada</CardTitle>
-            <CardDescription>
-              Balance entre clientes asignados, clientes gestionados y compromisos pactados
-            </CardDescription>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/asesores')}
-            className="text-xs"
-          >
-            Ver Detalle por Asesor
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={portfolioComparisonData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                />
-                <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="asignados" name="Clientes Asignados" fill="#94A3B8" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="gestionados" name="Clientes Gestionados" fill="#2563EB" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="promesas" name="Promesas de Pago (PDP)" fill="#10A66A" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Bottom Chart: Evolución Diaria de Productividad para Asesor o Comparativa por Cartera para Supervisor/Admin */}
+      {isAsesor ? (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Evolución Diaria de Productividad</CardTitle>
+              <CardDescription>
+                Desempeño diario en gestiones realizadas, contactos directos (CD) y promesas generadas
+              </CardDescription>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/gestiones')}
+              className="text-xs"
+            >
+              Ver Mis Gestiones
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={dailyProductivityData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <XAxis dataKey="dia" tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
+                  />
+                  <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
+                  <Bar dataKey="gestiones" name="Total Gestiones" fill="#2563EB" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="contactoDirecto" name="Contactos Directos (CD)" fill="#10A66A" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="promesas" name="Promesas de Pago (PDP)" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Comparativo Operacional por Cartera Asignada</CardTitle>
+              <CardDescription>
+                Balance entre clientes asignados, clientes gestionados y compromisos pactados
+              </CardDescription>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/asesores')}
+              className="text-xs"
+            >
+              Ver Detalle por Asesor
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={portfolioComparisonData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#1E293B', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
+                  />
+                  <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
+                  <Bar dataKey="asignados" name="Clientes Asignados" fill="#94A3B8" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="gestionados" name="Clientes Gestionados" fill="#2563EB" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="promesas" name="Promesas de Pago (PDP)" fill="#10A66A" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };

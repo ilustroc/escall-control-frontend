@@ -21,6 +21,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { storage } from '../../services/storage';
 
+import { UserRole } from '../../types';
+
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
@@ -30,7 +32,7 @@ interface NavItem {
   name: string;
   href: string;
   icon: React.ReactNode;
-  allowedRoles?: ('administrador' | 'analista' | 'supervisor' | 'gerencia')[];
+  allowedRoles?: UserRole[];
   badge?: string | number;
   badgeVariant?: 'danger' | 'warning' | 'info';
 }
@@ -41,117 +43,175 @@ interface NavGroup {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { role } = useAuth();
-  const alerts = storage.getAlerts().filter(a => !a.isAcknowledged);
+  const { role, currentUser } = useAuth();
 
-  const navigationGroups: NavGroup[] = [
-    {
-      title: 'Resumen',
-      items: [
+  // Calcular conteo de alertas activas según el rol
+  let activeAlertsCount = 0;
+  if (role === 'asesor' && currentUser?.advisorId) {
+    const customers = storage.getCustomers().filter(c => c.assignedAdvisorId === currentUser.advisorId);
+    const interactions = storage.getInteractions().filter(i => i.advisorId === currentUser.advisorId);
+    const promises = storage.getPromises().filter(p => p.advisorId === currentUser.advisorId);
+
+    const managedIds = new Set(interactions.map(i => i.customerId));
+    const unmanaged = customers.filter(c => !managedIds.has(c.id)).length;
+    const dueSoon = promises.filter(p => p.status === 'vence_hoy').length;
+    const overdue = promises.filter(p => p.status === 'vencida' || p.status === 'incumplida').length;
+
+    if (unmanaged > 0) activeAlertsCount++;
+    if (dueSoon > 0) activeAlertsCount++;
+    if (overdue > 0) activeAlertsCount++;
+  } else {
+    activeAlertsCount = storage.getAlerts().filter(a => !a.isAcknowledged).length;
+  }
+
+  const navigationGroups: NavGroup[] = role === 'asesor'
+    ? [
         {
-          name: 'Dashboard General',
-          href: '/dashboard',
-          icon: <LayoutDashboard className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista', 'supervisor', 'gerencia'],
+          title: 'Mi Gestión Operativa',
+          items: [
+            {
+              name: 'Dashboard Personal',
+              href: '/dashboard',
+              icon: <LayoutDashboard className="w-4 h-4" />,
+              allowedRoles: ['asesor'],
+            },
+            {
+              name: 'Mis Clientes',
+              href: '/clientes',
+              icon: <UserCheck className="w-4 h-4" />,
+              allowedRoles: ['asesor'],
+            },
+            {
+              name: 'Mis Gestiones',
+              href: '/gestiones',
+              icon: <PhoneCall className="w-4 h-4" />,
+              allowedRoles: ['asesor'],
+            },
+            {
+              name: 'Mis Promesas de Pago',
+              href: '/promesas',
+              icon: <CalendarClock className="w-4 h-4" />,
+              allowedRoles: ['asesor'],
+            },
+            {
+              name: 'Mis Alertas',
+              href: '/alertas',
+              icon: <Bell className="w-4 h-4" />,
+              badge: activeAlertsCount > 0 ? activeAlertsCount : undefined,
+              badgeVariant: 'danger',
+              allowedRoles: ['asesor'],
+            },
+          ],
+        },
+      ]
+    : [
+        {
+          title: 'Resumen',
+          items: [
+            {
+              name: 'Dashboard General',
+              href: '/dashboard',
+              icon: <LayoutDashboard className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+            {
+              name: 'Monitor Operativo',
+              href: '/monitor',
+              icon: <Activity className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+            {
+              name: 'Centro de Control',
+              href: '/centro-control',
+              icon: <Server className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+          ],
         },
         {
-          name: 'Monitor Operativo',
-          href: '/monitor',
-          icon: <Activity className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista', 'supervisor', 'gerencia'],
+          title: 'Seguimiento Operativo',
+          items: [
+            {
+              name: 'Rendimiento Asesores',
+              href: '/asesores',
+              icon: <Users className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+            {
+              name: 'Gestiones de Cobranza',
+              href: '/gestiones',
+              icon: <PhoneCall className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+            {
+              name: 'Clientes & Ficha 360°',
+              href: '/clientes',
+              icon: <UserCheck className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+            {
+              name: 'Promesas de Pago (PDP)',
+              href: '/promesas',
+              icon: <CalendarClock className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+            {
+              name: 'Registro de Pagos',
+              href: '/pagos',
+              icon: <CreditCard className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+            {
+              name: 'Centro de Alertas',
+              href: '/alertas',
+              icon: <Bell className="w-4 h-4" />,
+              badge: activeAlertsCount > 0 ? activeAlertsCount : undefined,
+              badgeVariant: 'danger',
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+          ],
         },
         {
-          name: 'Centro de Control',
-          href: '/centro-control',
-          icon: <Server className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista', 'supervisor'],
-        },
-      ],
-    },
-    {
-      title: 'Seguimiento Operativo',
-      items: [
-        {
-          name: 'Rendimiento Asesores',
-          href: '/asesores',
-          icon: <Users className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista', 'supervisor', 'gerencia'],
-        },
-        {
-          name: 'Gestiones de Cobranza',
-          href: '/gestiones',
-          icon: <PhoneCall className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista', 'supervisor', 'gerencia'],
-        },
-        {
-          name: 'Clientes & Ficha 360°',
-          href: '/clientes',
-          icon: <UserCheck className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista', 'supervisor', 'gerencia'],
+          title: 'Datos & Reportes',
+          items: [
+            {
+              name: 'Carga de Información',
+              href: '/cargas',
+              icon: <UploadCloud className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista'],
+            },
+            {
+              name: 'Historial de Cargas',
+              href: '/historial-cargas',
+              icon: <FileSpreadsheet className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+            {
+              name: 'Generador de Reportes',
+              href: '/reportes',
+              icon: <FileText className="w-4 h-4" />,
+              allowedRoles: ['administrador', 'analista', 'supervisor'],
+            },
+          ],
         },
         {
-          name: 'Promesas de Pago (PDP)',
-          href: '/promesas',
-          icon: <CalendarClock className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista', 'supervisor', 'gerencia'],
+          title: 'Administración',
+          items: [
+            {
+              name: 'Usuarios & Permisos',
+              href: '/administracion/usuarios',
+              icon: <ShieldCheck className="w-4 h-4" />,
+              allowedRoles: ['administrador'],
+            },
+            {
+              name: 'Parámetros del Sistema',
+              href: '/administracion/parametros',
+              icon: <Settings className="w-4 h-4" />,
+              allowedRoles: ['administrador'],
+            },
+          ],
         },
-        {
-          name: 'Registro de Pagos',
-          href: '/pagos',
-          icon: <CreditCard className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista', 'supervisor', 'gerencia'],
-        },
-        {
-          name: 'Centro de Alertas',
-          href: '/alertas',
-          icon: <Bell className="w-4 h-4" />,
-          badge: alerts.length > 0 ? alerts.length : undefined,
-          badgeVariant: 'danger',
-          allowedRoles: ['administrador', 'analista', 'supervisor'],
-        },
-      ],
-    },
-    {
-      title: 'Datos & Reportes',
-      items: [
-        {
-          name: 'Carga de Información',
-          href: '/cargas',
-          icon: <UploadCloud className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista'], // Solo analista y admin según matriz
-        },
-        {
-          name: 'Historial de Cargas',
-          href: '/historial-cargas',
-          icon: <FileSpreadsheet className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista', 'supervisor'],
-        },
-        {
-          name: 'Generador de Reportes',
-          href: '/reportes',
-          icon: <FileText className="w-4 h-4" />,
-          allowedRoles: ['administrador', 'analista', 'supervisor', 'gerencia'],
-        },
-      ],
-    },
-    {
-      title: 'Administración',
-      items: [
-        {
-          name: 'Usuarios & Permisos',
-          href: '/administracion/usuarios',
-          icon: <ShieldCheck className="w-4 h-4" />,
-          allowedRoles: ['administrador'], // Solo Administrador
-        },
-        {
-          name: 'Parámetros del Sistema',
-          href: '/administracion/parametros',
-          icon: <Settings className="w-4 h-4" />,
-          allowedRoles: ['administrador'], // Solo Administrador
-        },
-      ],
-    },
-  ];
+      ];
 
   return (
     <>

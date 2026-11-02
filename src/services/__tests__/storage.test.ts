@@ -6,7 +6,7 @@ describe('Capa de Persistencia y Almacenamiento Local (StorageService)', () => {
     storage.resetToDefaultSeed();
   });
 
-  it('inicializa los 4 perfiles requeridos con cuentas demostrativas', () => {
+  it('inicializa los 4 perfiles requeridos con cuentas demostrativas (reemplazando Gerencia por Asesor)', () => {
     const users = storage.getUsers();
     expect(users.length).toBeGreaterThanOrEqual(4);
 
@@ -14,7 +14,35 @@ describe('Capa de Persistencia y Almacenamiento Local (StorageService)', () => {
     expect(roles).toContain('administrador');
     expect(roles).toContain('analista');
     expect(roles).toContain('supervisor');
-    expect(roles).toContain('gerencia');
+    expect(roles).toContain('asesor');
+    expect(roles).not.toContain('gerencia');
+
+    const asesorUser = users.find(u => u.role === 'asesor');
+    expect(asesorUser).toBeDefined();
+    expect(asesorUser?.email).toBe('asesor@escall.pe');
+    expect(asesorUser?.advisorId).toBe('adv-01');
+  });
+
+  it('migra de forma controlada usuarios y sesiones guardadas bajo el antiguo rol gerencia', () => {
+    // Simular un estado heredado en el almacenamiento
+    const legacyUser = {
+      id: 'usr-legacy',
+      name: 'Usuario Antiguo Gerencia',
+      email: 'gerencia@escall.pe',
+      role: 'gerencia',
+      status: 'activo',
+    };
+    storage.saveUser(legacyUser as any);
+
+    // Ejecutar migración controlada
+    storage.migrateLegacyGerenciaRole();
+
+    const users = storage.getUsers();
+    const gerenciaExists = users.some(u => u.role === ('gerencia' as any));
+    expect(gerenciaExists).toBe(false);
+
+    const asesorExists = users.some(u => u.role === 'asesor' && u.email === 'asesor@escall.pe');
+    expect(asesorExists).toBe(true);
   });
 
   it('permite alternar el estado activo/inactivo de un usuario', () => {

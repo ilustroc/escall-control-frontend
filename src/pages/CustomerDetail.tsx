@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { storage } from '../services/storage';
+import { useAuth } from '../context/AuthContext';
+import { AccessDenied } from './AccessDenied';
 import { formatPEN } from '../services/metrics';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -25,6 +27,7 @@ import {
 export const CustomerDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { role, currentUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'gestiones' | 'promesas' | 'pagos' | 'cuentas'>('gestiones');
 
@@ -32,6 +35,14 @@ export const CustomerDetail: React.FC = () => {
   const allInteractions = storage.getInteractions();
   const allPromises = storage.getPromises();
   const allPayments = storage.getPayments();
+
+  // Validación estricta de aislamiento de cartera para rol Asesor
+  if (customer && role === 'asesor') {
+    const myAdvisorId = currentUser?.advisorId || 'adv-01';
+    if (customer.assignedAdvisorId !== myAdvisorId) {
+      return <AccessDenied />;
+    }
+  }
 
   // Filtrar datos específicos de este cliente
   const customerInteractions = useMemo(() => {

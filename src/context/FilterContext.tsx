@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useMemo } from 'react';
 import { GlobalFilterState } from '../types';
+import { useAuth } from './AuthContext';
 
 interface FilterContextType {
   filters: GlobalFilterState;
@@ -24,33 +25,55 @@ const DEFAULT_FILTERS: GlobalFilterState = {
 const FilterContext = createContext<FilterContextType | undefined>(undefined);
 
 export const FilterProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [filters, setFilters] = useState<GlobalFilterState>(DEFAULT_FILTERS);
+  const { currentUser, role } = useAuth();
+  const isAsesor = role === 'asesor';
+  const asesorAdvisorId = isAsesor ? (currentUser?.advisorId || 'adv-01') : null;
+
+  const [rawFilters, setRawFilters] = useState<GlobalFilterState>(DEFAULT_FILTERS);
+
+  // Filtros efectivos calculados directamente sin cascading renders
+  const filters = useMemo<GlobalFilterState>(() => {
+    if (isAsesor && asesorAdvisorId) {
+      return {
+        ...rawFilters,
+        advisorId: asesorAdvisorId,
+      };
+    }
+    return rawFilters;
+  }, [rawFilters, isAsesor, asesorAdvisorId]);
 
   const setPeriod = (period: string) => {
-    setFilters(prev => ({ ...prev, period }));
+    setRawFilters(prev => ({ ...prev, period }));
   };
 
   const setPortfolioId = (portfolioId: string) => {
+    // Si es asesor, no se desasigna su asesor asignado
+    if (isAsesor) {
+      setRawFilters(prev => ({ ...prev, portfolioId }));
+      return;
+    }
     // When portfolio changes, reset advisor if the advisor is not in that portfolio
-    setFilters(prev => ({ ...prev, portfolioId, advisorId: 'todos' }));
+    setRawFilters(prev => ({ ...prev, portfolioId, advisorId: 'todos' }));
   };
 
   const setAdvisorId = (advisorId: string) => {
-    setFilters(prev => ({ ...prev, advisorId }));
+    // Restricción de seguridad: Asesor no puede cambiar el filtro para ver a otros asesores
+    if (isAsesor) return;
+    setRawFilters(prev => ({ ...prev, advisorId }));
   };
 
   const setDateRange = (dateRange: { startDate: string; endDate: string }) => {
-    setFilters(prev => ({ ...prev, dateRange }));
+    setRawFilters(prev => ({ ...prev, dateRange }));
   };
 
   const resetFilters = () => {
-    setFilters(DEFAULT_FILTERS);
+    setRawFilters(DEFAULT_FILTERS);
   };
 
   const isFiltered =
     filters.period !== '202611' ||
     filters.portfolioId !== 'todos' ||
-    filters.advisorId !== 'todos' ||
+    (!isAsesor && filters.advisorId !== 'todos') ||
     filters.dateRange.startDate !== '' ||
     filters.dateRange.endDate !== '';
 

@@ -20,10 +20,10 @@ export const AccessDenied: React.FC = () => {
       <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-[11px] text-slate-600 mb-6 text-left w-full">
         <p className="font-semibold text-slate-700 mb-1">Permisos por rol:</p>
         <ul className="list-disc pl-4 space-y-0.5">
-          <li><strong>Administrador:</strong> Configuración de usuarios y parámetros.</li>
+          <li><strong>Administrador:</strong> Control total, usuarios, parámetros e informes ejecutivos.</li>
           <li><strong>Analista:</strong> Asistente de importación, homologación e incidencias.</li>
           <li><strong>Supervisor:</strong> Monitoreo operativo, rendimientos, PDP y alertas.</li>
-          <li><strong>Gerencia:</strong> Consulta agregada de KPIs e informes ejecutivos.</li>
+          <li><strong>Asesor:</strong> Gestión de clientes asignados, promesas y alertas personales.</li>
         </ul>
       </div>
       <div className="flex gap-3">

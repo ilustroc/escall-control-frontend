@@ -9,6 +9,7 @@ import {
   ArrowRight,
   Database,
   Lock,
+  Headphones,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 
@@ -146,9 +147,9 @@ export const Home: React.FC = () => {
             </div>
 
             <div className="p-4 bg-white rounded-xl border border-slate-200">
-              <TrendingUp className="w-5 h-5 text-amber-600 mb-2" />
-              <h5 className="text-sm font-bold text-slate-800">Gerencia</h5>
-              <p className="text-xs text-slate-500 mt-1">Visualización ejecutiva de metas agregadas, tasas de recupero y reportes consolidados.</p>
+              <Headphones className="w-5 h-5 text-amber-600 mb-2" />
+              <h5 className="text-sm font-bold text-slate-800">Asesor</h5>
+              <p className="text-xs text-slate-500 mt-1">Gestión directa de cartera asignada, seguimiento de deudores, compromisos de pago y alertas individuales.</p>
             </div>
           </div>
         </div>

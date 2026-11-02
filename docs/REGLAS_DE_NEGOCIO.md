@@ -76,3 +76,21 @@
 > 1. **Idempotencia de clientes:** La combinación de `documentNumber` (DNI) y `period` define la clave lógica. Si un cliente reaparece en una carga posterior, sus datos se actualizan sin duplicar el registro.
 > 2. **Días de gracia de promesas:** Se ha configurado una tolerancia de 2 días calendario posteriores a la fecha pactada antes de que el monitor marque la promesa como formalmente vencida.
 > 3. **Ausencia de Telefonía Real:** La plataforma no realiza llamadas reales ni integra protocolo CTI/SIP. Toda métrica de duración y llamada proviene de los lotes importados.
+
+---
+
+## 4. Reglas de Aislamiento y Matriz de Roles
+
+### 4.1 Unificación de Gerencia y Administrador
+- Se elimina el rol independiente **Gerencia**.
+- El rol **Administrador** asume tanto las funciones de gobernanza y control de accesos (`/administracion/*`) como la consulta de indicadores agregados y exportación de reportes ejecutivos previamente exclusivos de Gerencia.
+
+### 4.2 Rol Asesor y Principio de Mínimo Privilegio
+- **Aislamiento de Información:** Un usuario con rol `asesor` está vinculado biunívocamente a un identificador de asesor (`advisorId`, por ejemplo `adv-01` · Ana Mendoza Chávez).
+- **Consultas Restringidas:** Todas las consultas en Dashboard, Directorio de Clientes, Bitácora de Gestiones, Promesas y Alertas están acotadas a su `advisorId`.
+- **Protección contra Alteración de Parámetros:** Si un asesor intenta consultar un cliente ajeno mediante la URL `/clientes/:id` o alterar el parámetro `advisorId` en la cadena de consulta, el sistema deniega el acceso mediante la pantalla de *Acceso Restringido* (`AccessDenied`).
+- **Módulos Bloqueados:** El asesor no tiene acceso a módulos de configuración, administración de usuarios, importaciones masivas (Wizard/Staging), historial de cargas ni reportes corporativos generales.
+
+### 4.3 Advertencia sobre Seguridad en Entorno Demostrativo
+> [!WARNING]
+> Dado que la arquitectura actual de ESCALL Control opera como un frontend interactivo con almacenamiento en cliente (`localStorage`), las restricciones de navegación y filtrado son reglas de negocio a nivel de interfaz de usuario (UI/UX). Se documenta formalmente que **no constituyen seguridad de producción**. En un entorno productivo empresarial, la separación de carteras debe estar blindada a nivel de API backend con tokens firmados (JWT) y consultas SQL parametrizadas con Row-Level Security (RLS).

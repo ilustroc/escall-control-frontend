@@ -73,35 +73,31 @@ La plataforma cuenta con **cuentas demostrativas preconfiguradas** para los 4 pe
 | :--- | :--- | :--- | :--- |
 | **Supervisor** *(Recomendado)* | `supervisor@escall.pe` | `Demo2026*` | Monitoreo de contactabilidad, rendimientos de asesores, clientes sin gestión, control de promesas y alertas operativas. |
 | **Analista** | `analista@escall.pe` | `Demo2026*` | Ingesta de archivos mediante el Wizard en 6 pasos, detección de errores fila/columna, descarga de bitácora y reprocesamiento en staging. |
-| **Administrador** | `admin@escall.pe` | `Demo2026*` | Control total del sistema: gestión de usuarios, roles, activación/desactivación de accesos y configuración de parámetros. |
-| **Gerencia** | `gerencia@escall.pe` | `Demo2026*` | Consulta agregada de KPIs, evolución de cobertura y descarga de informes ejecutivos (sin permisos de edición). |
+| **Administrador** | `admin@escall.pe` | `Demo2026*` | Control total del sistema: gestión de usuarios, roles, parámetros y acceso a todos los reportes e indicadores ejecutivos previamente disponibles para Gerencia. |
+| **Asesor** | `asesor@escall.pe` | `Demo2026*` | Experiencia personalizada e información aislada: Dashboard personal, Mis Clientes, Mis Gestiones, Mis Promesas de Pago y Mis Alertas vinculadas a su cartera asignada (Ana Mendoza Chávez · ASE-001). |
+
+> [!NOTE]
+> **Aviso sobre Aislamiento de Información y Seguridad Demostrativa:**  
+> En esta versión prototipo con almacenamiento local (`localStorage`), las restricciones por rol (en navegación, rutas `ProtectedRoute`, bloqueo en `useFilters`, validación de pertenencia en `CustomerDetail` y consultas filtradas por `advisorId`) garantizan que el Asesor no pueda consultar información ajena mediante la interfaz, rutas URL o parámetros. **Sin embargo, estas restricciones no constituyen seguridad de producción**. En una implementación empresarial final con backend, la seguridad debe ser forzada en el servidor mediante autenticación JWT/OAuth, sesiones HTTP seguras y políticas de Row-Level Security (RLS) en la base de datos relacional.
 
 ---
 
-## 5. Mapa de Navegación y Rutas del Sistema
+## 5. Mapa de Navegación y Matriz de Permisos por Rol
 
 - **Públicas:**
   - `/`: Inicio institucional con justificación AS-IS vs. TO-BE y llamado al ingreso.
   - `/login`: Formulario de acceso accesible con botones de carga rápida por perfil.
-- **Módulo Resumen:**
-  - `/dashboard`: Panel general con 8 KPIs, evolución por hora, composición CD/CI/NC y filtros interactivos.
-  - `/monitor`: Monitoreo horario intradiario y tabla de efectividad de contacto.
-  - `/centro-control`: Estado de pipelines de datos, lotes y botón de reprocesamiento.
-- **Módulo Seguimiento:**
-  - `/asesores`: Matriz de rendimiento por asesor, intensidad, comparativos y ficha modal individual.
-  - `/gestiones`: Bitácora paginada de llamadas con filtros por tipificación y canal.
-  - `/clientes`: Directorio y buscador de clientes con filtro crítico de «Clientes Sin Gestión».
-  - `/clientes/:id`: Ficha unificada 360° del deudor (cuentas, gestiones cronológicas, PDP y pagos).
-  - `/promesas`: Control de promesas de pago agrupadas por pestañas de estado (vencen hoy, vencidas, cumplidas).
-  - `/pagos`: Registro y conciliación demostrativa de abonos bancarios (BCP, BBVA, Interbank, BN).
-  - `/alertas`: Centro de notificaciones con severidades y botón para atender desviaciones con filtros aplicados.
-- **Módulo Datos y Reportes:**
-  - `/cargas`: Asistente de importación (Wizard) en 6 pasos con previsualización y validación estricta.
-  - `/historial-cargas`: Trazabilidad inmutable de lotes cargados y descarga de incidencias.
-  - `/reportes`: Generador de reportes con previsualización en pantalla y exportación en formato CSV.
-- **Módulo Administración (Solo Administrador):**
-  - `/administracion/usuarios`: Alta, edición y desactivación de usuarios con persistencia inmediata.
-  - `/administracion/parametros`: Umbrales de baja intensidad, días de gracia para PDP y etiquetas de corte.
+- **Módulos Disponibles por Rol:**
+  - **Administrador:** Acceso completo a todos los módulos: Dashboard, Monitor, Centro de Control, Asesores, Gestiones, Clientes, PDP, Pagos, Cargas, Historial, Alertas, Reportes, Usuarios y Parámetros.
+  - **Supervisor:** Dashboard, Monitor, Centro de Control, Asesores, Gestiones, Clientes, PDP, Pagos, Historial, Alertas y Reportes.
+  - **Analista:** Dashboard, Monitor, Centro de Control, Asesores, Gestiones, Clientes, PDP, Pagos, Cargas masivas, Historial, Alertas y Reportes.
+  - **Asesor (Experiencia Personalizada e Información Aislada):**
+    - `/dashboard`: **Dashboard personal** con clientes asignados, gestionados, pendientes de gestión, total de gestiones, cobertura, intensidad, CD/CI/NC, promesas generadas, pagos de cartera y evolución diaria de productividad.
+    - `/clientes`: **Mis Clientes** asignados, búsqueda por DNI/nombre, filtros por estado de gestión y acceso a Ficha 360° unificada (restringida a sus deudores asignados).
+    - `/gestiones`: **Mis Gestiones** realizadas, filtros por fecha y resultado de contacto (CD, CI, NC) e indicadores de productividad individual.
+    - `/promesas`: **Mis Promesas de Pago** asociadas a sus llamadas, agrupadas por estado (vigentes, próximas a vencer, vencidas, cumplidas) con montos comprometidos.
+    - `/alertas`: **Mis Alertas** específicas (clientes pendientes de gestión, promesas por vencer hoy y promesas vencidas sin pago).
+    - *Restricción estricta:* Sin acceso a otros asesores, cargas masivas, reportes generales ni administración.
 
 ---
 
@@ -144,6 +140,17 @@ Para verificar el cumplimiento de los requerimientos de usabilidad de la cátedr
 2. Ingresa a **«Usuarios & Permisos»** (`/administracion/usuarios`).
 3. Desactiva o cambia el rol de un usuario ficticio y constata cómo se actualiza el estado.
 4. Ingresa a **«Parámetros del Sistema»** (`/administracion/parametros`), modifica la meta de cobertura o la etiqueta del corte y guarda los cambios con retroalimentación inmediata.
+5. Accede al generador de reportes (`/reportes`) para constatar el acceso unificado a los informes ejecutivos.
+
+### Flujo F — Asesor: Gestión Personalizada y Aislamiento de Cartera
+1. Cambia tu perfil a **Asesor** (`asesor@escall.pe` / `Demo2026*`).
+2. En el **Dashboard Personal** (`/dashboard`), revisa tus 8 indicadores individuales (clientes asignados, gestionados, pendientes, gestiones, cobertura, intensidad, contactabilidad y pagos de cartera).
+3. Inspecciona el gráfico de **Evolución Diaria de Productividad** para contrastar gestiones, contactos efectivos (CD) y promesas generadas.
+4. Ingresa a **«Mis Clientes»** (`/clientes`) y constata que solo aparecen los clientes de tu cartera (`Ana Mendoza Chávez · ASE-001`). Prueba buscar por DNI o filtrar por *«Sin Gestión»*.
+5. Abre la **Ficha 360°** de uno de tus clientes asignados. Si intentas escribir en la URL el ID de un cliente asignado a otro asesor, el sistema bloqueará el acceso mostrando la pantalla de *«Acceso Restringido»*.
+6. Ingresa a **«Mis Gestiones»** (`/gestiones`), verifica los indicadores de productividad en la parte superior y filtra por resultado de contacto (CD, CI, NC) o fecha.
+7. Ingresa a **«Mis Promesas de Pago»** (`/promesas`) para auditar tus compromisos vigentes, próximos a vencer o cumplidos.
+8. Ingresa a **«Mis Alertas»** (`/alertas`) y atiende directamente tus clientes desatendidos o promesas por vencer.
 
 ---
 

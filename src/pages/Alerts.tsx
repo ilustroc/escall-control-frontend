@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { storage } from '../services/storage';
+import { useAuth } from '../context/AuthContext';
+import { useFilters } from '../context/FilterContext';
 import { OperationalAlert, AlertSeverity, AlertCategory } from '../types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { formatPEN } from '../services/metrics';
 import {
   Bell,
   AlertCircle,
@@ -19,18 +22,123 @@ import {
 
 export const Alerts: React.FC = () => {
   const navigate = useNavigate();
+  const { role, currentUser } = useAuth();
+  const { filters } = useFilters();
+  const isAsesor = role === 'asesor';
+
+  const [acknowledgedMap, setAcknowledgedMap] = useState<Record<string, boolean>>(() => {
+    const saved = localStorage.getItem('escall_acknowledged_alerts');
+    return saved ? JSON.parse(saved) : {};
+  });
+
   const [alerts, setAlerts] = useState(() => storage.getAlerts());
   const [severityFilter, setSeverityFilter] = useState<'todas' | AlertSeverity>('todas');
 
-  const filteredAlerts = alerts.filter(a => {
+  const myAdvisorId = currentUser?.advisorId || 'adv-01';
+
+  // Generación dinámica de alertas personales para el rol Asesor
+  const asesorAlerts = useMemo<OperationalAlert[]>(() => {
+    if (!isAsesor) return [];
+
+    const customers = storage.getCustomers().filter(c => {
+      if (filters.period !== 'todos' && c.period !== filters.period) return false;
+      return c.assignedAdvisorId === myAdvisorId;
+    });
+
+    const interactions = storage.getInteractions().filter(i => {
+      if (filters.period !== 'todos' && i.period !== filters.period) return false;
+      return i.advisorId === myAdvisorId;
+    });
+
+    const promises = storage.getPromises().filter(p => {
+      if (filters.period !== 'todos' && p.period !== filters.period) return false;
+      return p.advisorId === myAdvisorId;
+    });
+
+    const managedIds = new Set(interactions.map(i => i.customerId));
+    const unmanagedCustomers = customers.filter(c => !managedIds.has(c.id));
+    const dueSoonPromises = promises.filter(p => p.status === 'vence_hoy');
+    const overduePromises = promises.filter(p => p.status === 'vencida' || p.status === 'incumplida');
+
+    const result: OperationalAlert[] = [];
+
+    // 1. Clientes pendientes de gestión
+    if (unmanagedCustomers.length > 0) {
+      result.push({
+        id: 'alt-asesor-sin-gestion',
+        title: `${unmanagedCustomers.length} Clientes Pendientes de Gestión en tu Cartera`,
+        description: `Tienes ${unmanagedCustomers.length} clientes asignados sin ningún intento de contacto registrado en el periodo actual. Prioriza su gestión telefónica.`,
+        category: 'sin_gestion',
+        severity: 'critica',
+        count: unmanagedCustomers.length,
+        details: 'Cartera asignada individual',
+        criteria: 'Clientes asignados al asesor sin gestiones registradas en el periodo actual.',
+        createdAt: '2026-11-02 08:30',
+        targetRoute: '/clientes',
+        targetParams: { filter: 'sin_gestion' },
+        isAcknowledged: !!acknowledgedMap['alt-asesor-sin-gestion'],
+      });
+    }
+
+    // 2. Promesas próximas a vencer
+    if (dueSoonPromises.length > 0) {
+      const amountDueSoon = dueSoonPromises.reduce((acc, p) => acc + p.amount, 0);
+      result.push({
+        id: 'alt-asesor-pdp-vence-hoy',
+        title: `${dueSoonPromises.length} Promesas de Pago Próximas a Vencer`,
+        description: `Tienes ${dueSoonPromises.length} compromisos de pago con vencimiento pactado para el día de hoy. Verifica la confirmación del abono o realiza llamada de seguimiento.`,
+        category: 'pdp_por_vencer',
+        severity: 'advertencia',
+        count: dueSoonPromises.length,
+        details: `Monto en compromiso: ${formatPEN(amountDueSoon)}`,
+        criteria: 'Fecha pactada igual a la fecha actual y estado pendiente de conciliación.',
+        createdAt: '2026-11-02 08:30',
+        targetRoute: '/promesas',
+        targetParams: { tab: 'vence_hoy' },
+        isAcknowledged: !!acknowledgedMap['alt-asesor-pdp-vence-hoy'],
+      });
+    }
+
+    // 3. Promesas vencidas sin pago asociado
+    if (overduePromises.length > 0) {
+      const amountOverdue = overduePromises.reduce((acc, p) => acc + p.amount, 0);
+      result.push({
+        id: 'alt-asesor-pdp-vencida',
+        title: `${overduePromises.length} Promesas Vencidas Sin Confirmación de Abono`,
+        description: `Tienes ${overduePromises.length} compromisos cuya fecha límite venció sin registro de pago conciliado. Requiere retomar contacto con el cliente para renegociación.`,
+        category: 'pdp_vencida',
+        severity: 'advertencia',
+        count: overduePromises.length,
+        details: `Monto vencido en riesgo: ${formatPEN(amountOverdue)}`,
+        criteria: 'Fecha pactada superada y estatus no cumplido.',
+        createdAt: '2026-11-02 08:30',
+        targetRoute: '/promesas',
+        targetParams: { tab: 'vencida' },
+        isAcknowledged: !!acknowledgedMap['alt-asesor-pdp-vencida'],
+      });
+    }
+
+    return result;
+  }, [isAsesor, myAdvisorId, filters.period, acknowledgedMap]);
+
+  // Lista efectiva según rol
+  const effectiveAlerts = isAsesor ? asesorAlerts : alerts;
+
+  const filteredAlerts = effectiveAlerts.filter(a => {
     if (severityFilter !== 'todas' && a.severity !== severityFilter) return false;
     return true;
   });
 
   const handleAcknowledge = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    storage.acknowledgeAlert(id);
-    setAlerts(storage.getAlerts());
+    if (isAsesor) {
+      const nextMap = { ...acknowledgedMap, [id]: true };
+      setAcknowledgedMap(nextMap);
+      localStorage.setItem('escall_acknowledged_alerts', JSON.stringify(nextMap));
+    } else {
+      storage.acknowledgeAlert(id);
+      setAlerts(storage.getAlerts());
+    }
   };
 
   const handleNavigateToTarget = (alert: OperationalAlert) => {
@@ -60,14 +168,16 @@ export const Alerts: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Centro de Alertas Operativas
+              {isAsesor ? 'Mis Alertas Operativas' : 'Centro de Alertas Operativas'}
             </h1>
             <Badge variant="warning">
-              {alerts.filter(a => !a.isAcknowledged).length} activas
+              {effectiveAlerts.filter(a => !a.isAcknowledged).length} activas
             </Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Detección automática de desviaciones, clientes desatendidos, promesas vencidas y calidad de carga
+            {isAsesor
+              ? 'Detección automática de clientes pendientes de gestión y promesas de pago por vencer o vencidas'
+              : 'Detección automática de desviaciones, clientes desatendidos, promesas vencidas y calidad de carga'}
           </p>
         </div>
 
@@ -93,7 +203,12 @@ export const Alerts: React.FC = () => {
       <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
         <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
         <div>
-          <span className="font-semibold text-slate-800">Criterio de Notificación:</span> Las alertas se generan al cruzar las asignaciones activas frente al registro de gestiones e ingesta de pagos. Haz clic en <strong>«Atender Alerta»</strong> para abrir directamente la vista con los filtros aplicados.
+          <span className="font-semibold text-slate-800">
+            {isAsesor ? 'Alertas de Mi Cartera:' : 'Criterio de Notificación:'}
+          </span>{' '}
+          {isAsesor
+            ? 'Estas alertas se generan al cruzar tus clientes asignados con las gestiones y compromisos pactados. Haz clic en «Atender Alerta» para abrir directamente la vista con los filtros aplicados.'
+            : 'Las alertas se generan al cruzar las asignaciones activas frente al registro de gestiones e ingesta de pagos. Haz clic en «Atender Alerta» para abrir directamente la vista con los filtros aplicados.'}
         </div>
       </div>
 
@@ -101,8 +216,12 @@ export const Alerts: React.FC = () => {
       <div className="space-y-4">
         {filteredAlerts.length === 0 ? (
           <EmptyState
-            title="Sin alertas en esta categoría"
-            description="No se detectaron desviaciones para la severidad seleccionada."
+            title="Sin alertas activas"
+            description={
+              isAsesor
+                ? 'No tienes alertas pendientes en tu cartera para la severidad seleccionada. ¡Excelente gestión!'
+                : 'No se detectaron desviaciones para la severidad seleccionada.'
+            }
             actionLabel="Ver Todas las Alertas"
             onAction={() => setSeverityFilter('todas')}
           />

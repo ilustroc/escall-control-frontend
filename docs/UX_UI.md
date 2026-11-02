@@ -71,10 +71,14 @@ Diseñada para cumplir con el estándar **WCAG 2.2 Nivel AA** de contraste:
 
 | Perfil | Objetivo Principal | Tareas Clave | Acceso a Módulos |
 | :--- | :--- | :--- | :--- |
-| **Administrador** | Gobernanza del sistema y control de acceso. | Crear/editar usuarios, activar/desactivar cuentas, configurar umbrales y reglas de negocio. | Acceso completo, incluyendo `/administracion/*`. |
-| **Analista** | Ingesta, validación y consolidación de datos. | Cargar archivos CSV/XLSX vía Wizard, revisar observaciones, descargar logs de error, reprocesar staging. | Dashboard, Monitor, Centro de Control, Cargas, Historial, Reportes. |
-| **Supervisor** | Control intradiario y cumplimiento de metas. | Monitorear asesores, detectar clientes sin gestión (Flujo A), auditar promesas vencidas (Flujo C), gestionar alertas. | Dashboard, Monitor, Centro de Control, Asesores, Gestiones, Clientes, PDP, Pagos, Alertas, Reportes. |
-| **Gerencia** | Supervisión estratégica y toma de decisiones. | Visualizar resumen ejecutivo, evolución de cobertura y exportar informes agregados. | Dashboard, Monitor, Asesores, Clientes, Reportes (solo lectura). |
+| **Administrador** | Gobernanza del sistema, control de accesos e indicadores ejecutivos. | Crear/editar usuarios, activar/desactivar cuentas, configurar umbrales y consultar resúmenes ejecutivos e informes agregados (funciones unificadas con la antigua Gerencia). | Acceso completo: Dashboard, Monitor, Centro de Control, Asesores, Gestiones, Clientes, PDP, Pagos, Cargas, Historial, Alertas, Reportes y `/administracion/*`. |
+| **Supervisor** | Control intradiario y cumplimiento de metas operativas. | Monitorear asesores, detectar clientes sin gestión (Flujo A), auditar promesas vencidas (Flujo C), gestionar alertas del equipo. | Dashboard, Monitor, Centro de Control, Asesores, Gestiones, Clientes, PDP, Pagos, Historial, Alertas y Reportes. |
+| **Analista** | Ingesta, validación y consolidación de datos. | Cargar archivos CSV vía Wizard en 6 pasos, revisar observaciones fila/columna, descargar bitácoras de error y reprocesar staging. | Dashboard, Monitor, Centro de Control, Asesores, Gestiones, Clientes, PDP, Pagos, Cargas masivas, Historial, Alertas y Reportes. |
+| **Asesor** | Gestión directa y personalizada de su cartera asignada. | Gestionar deudores asignados, auditar llamadas propias, controlar promesas pactadas, revisar pagos de cartera y atender alertas individuales. | Experiencia personalizada y aislada: Dashboard Personal, Mis Clientes (con Ficha 360° restringida a sus clientes), Mis Gestiones, Mis Promesas de Pago y Mis Alertas. *(Sin acceso a administración, cargas, configuración ni datos de otros asesores)*. |
+
+> [!NOTE]
+> **Consideración de Seguridad y Aislamiento en el Entorno Demostrativo:**  
+> Las restricciones de acceso por rol implementadas en el frontend (navegación lateral dinámica, rutas protegidas `ProtectedRoute`, fijación forzada de `advisorId` en `useFilters` y validación de propiedad en `CustomerDetail`) cumplen una función de **diseño centrado en el usuario (DCU) y modelado de flujos de autorización**. Se documenta formalmente que, al sustentarse en almacenamiento local (`localStorage`), estas restricciones no constituyen seguridad de producción. En un despliegue operativo definitivo, el control de acceso debe estar respaldado por endpoints autenticados y políticas de Row-Level Security (RLS) en la base de datos.
 
 ---
 

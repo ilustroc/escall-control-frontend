@@ -27,14 +27,18 @@ export const UsersAdmin: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<UserRole>('supervisor');
+  const [advisorId, setAdvisorId] = useState<string>('adv-01');
   const [formError, setFormError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  const allAdvisors = storage.getAdvisors();
 
   const openCreateModal = () => {
     setEditingUser(null);
     setName('');
     setEmail('');
     setRole('supervisor');
+    setAdvisorId('adv-01');
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -44,6 +48,7 @@ export const UsersAdmin: React.FC = () => {
     setName(u.name);
     setEmail(u.email);
     setRole(u.role);
+    setAdvisorId(u.advisorId || 'adv-01');
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -61,6 +66,7 @@ export const UsersAdmin: React.FC = () => {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         role,
+        advisorId: role === 'asesor' ? advisorId : undefined,
       };
       storage.saveUser(updated);
       setFeedback(`Usuario "${updated.name}" actualizado correctamente.`);
@@ -70,6 +76,7 @@ export const UsersAdmin: React.FC = () => {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         role,
+        advisorId: role === 'asesor' ? advisorId : undefined,
         status: 'activo',
         lastLogin: 'Nunca',
       };
@@ -237,9 +244,23 @@ export const UsersAdmin: React.FC = () => {
             >
               <option value="supervisor">Supervisor — Monitoreo, rendimientos, PDP y alertas</option>
               <option value="analista">Analista — Asistente de importación, homologación e historial</option>
-              <option value="gerencia">Gerencia — Consulta agregada de KPIs e informes ejecutivos</option>
+              <option value="asesor">Asesor — Gestión de cartera individual, promesas y alertas</option>
               <option value="administrador">Administrador — Configuración de usuarios y parámetros</option>
             </Select>
+
+            {role === 'asesor' && (
+              <Select
+                label="Asignar Asesor Ficticio"
+                value={advisorId}
+                onChange={(e) => setAdvisorId(e.target.value)}
+              >
+                {allAdvisors.map(adv => (
+                  <option key={adv.id} value={adv.id}>
+                    {adv.name} ({adv.code} · {adv.portfolioName})
+                  </option>
+                ))}
+              </Select>
+            )}
 
             <div className="pt-4 flex justify-end gap-2 border-t border-slate-100">
               <Button variant="outline" size="sm" type="button" onClick={() => setIsModalOpen(false)}>

@@ -25,7 +25,7 @@ const STORAGE_KEYS = {
   BATCHES: 'escall_batches',
   ALERTS: 'escall_alerts',
   PARAMETERS: 'escall_parameters',
-  IS_INITIALIZED: 'escall_initialized_v1',
+  IS_INITIALIZED: 'escall_initialized_v2',
 };
 
 class StorageService {
@@ -53,7 +53,87 @@ class StorageService {
   public ensureInitialized(): void {
     const isInit = this.getItem(STORAGE_KEYS.IS_INITIALIZED);
     if (!isInit) {
-      this.resetToDefaultSeed();
+      // Si existía inicialización previa v1 o usuarios con rol gerencia, migrar controladamente
+      const usersRaw = this.getItem(STORAGE_KEYS.USERS);
+      if (usersRaw) {
+        this.migrateLegacyGerenciaRole();
+      } else {
+        this.resetToDefaultSeed();
+      }
+    } else {
+      // Verificar consistencia de roles por si hay estados residuales
+      this.migrateLegacyGerenciaRole();
+    }
+  }
+
+  /**
+   * Migración controlada de persistencia: adapta sesiones o usuarios almacenados
+   * bajo el antiguo rol 'gerencia' hacia el rol 'asesor' o 'administrador'.
+   */
+  public migrateLegacyGerenciaRole(): void {
+    try {
+      const usersRaw = this.getItem(STORAGE_KEYS.USERS);
+      if (usersRaw) {
+        const users: any[] = JSON.parse(usersRaw);
+        let hasChanges = false;
+
+        const migratedUsers = users.map(u => {
+          if (u.role === 'gerencia' || u.email === 'gerencia@escall.pe') {
+            hasChanges = true;
+            return {
+              id: u.id || 'usr-4',
+              name: 'Ana Mendoza Chávez',
+              email: 'asesor@escall.pe',
+              role: 'asesor',
+              status: 'activo',
+              advisorId: 'adv-01',
+              lastLogin: '2026-11-02 08:30',
+              avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=120&auto=format&fit=crop&q=80',
+            };
+          }
+          return u;
+        });
+
+        // Asegurar que exista al menos un usuario con rol 'asesor'
+        const hasAsesor = migratedUsers.some(u => u.role === 'asesor');
+        if (!hasAsesor) {
+          migratedUsers.push({
+            id: 'usr-4',
+            name: 'Ana Mendoza Chávez',
+            email: 'asesor@escall.pe',
+            role: 'asesor',
+            status: 'activo',
+            advisorId: 'adv-01',
+            lastLogin: '2026-11-02 08:30',
+            avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=120&auto=format&fit=crop&q=80',
+          });
+          hasChanges = true;
+        }
+
+        if (hasChanges) {
+          this.setItem(STORAGE_KEYS.USERS, JSON.stringify(migratedUsers));
+        }
+      }
+
+      // Migrar sesión actual si estaba guardada como gerencia
+      if (typeof localStorage !== 'undefined') {
+        const currentUserRaw = localStorage.getItem('escall_current_user');
+        if (currentUserRaw) {
+          const parsed = JSON.parse(currentUserRaw);
+          if (parsed.role === 'gerencia' || parsed.email === 'gerencia@escall.pe') {
+            const adminUser = this.getUsers().find(u => u.role === 'administrador');
+            if (adminUser) {
+              localStorage.setItem('escall_current_user', JSON.stringify(adminUser));
+            } else {
+              localStorage.removeItem('escall_current_user');
+            }
+          }
+        }
+      }
+
+      this.setItem(STORAGE_KEYS.IS_INITIALIZED, 'true');
+    } catch (e) {
+      console.warn('Error durante la migración de persistencia:', e);
     }
   }
 

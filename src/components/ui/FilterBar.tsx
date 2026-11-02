@@ -1,5 +1,6 @@
 import React from 'react';
 import { useFilters } from '../../context/FilterContext';
+import { useAuth } from '../../context/AuthContext';
 import { storage } from '../../services/storage';
 import { Select } from './Select';
 import { Button } from './Button';
@@ -7,8 +8,21 @@ import { Filter, RotateCcw } from 'lucide-react';
 
 export const FilterBar: React.FC = () => {
   const { filters, setPeriod, setPortfolioId, setAdvisorId, resetFilters, isFiltered } = useFilters();
+  const { currentUser, role } = useAuth();
   const portfolios = storage.getPortfolios();
   const allAdvisors = storage.getAdvisors();
+
+  const isAsesor = role === 'asesor';
+
+  // Si es asesor, obtener su cartera asignada
+  const currentAdvisorObj = isAsesor && currentUser?.advisorId
+    ? allAdvisors.find(a => a.id === currentUser.advisorId)
+    : null;
+
+  // Filtramos carteras disponibles si es asesor
+  const availablePortfolios = isAsesor && currentAdvisorObj
+    ? portfolios.filter(p => p.id === currentAdvisorObj.portfolioId)
+    : portfolios;
 
   // Filtramos asesores disponibles según la cartera seleccionada
   const availableAdvisors = filters.portfolioId === 'todos'
@@ -53,10 +67,11 @@ export const FilterBar: React.FC = () => {
               id="filter-portfolio"
               value={filters.portfolioId}
               onChange={(e) => setPortfolioId(e.target.value)}
+              disabled={isAsesor}
               className="py-1.5 text-xs font-medium"
             >
-              <option value="todos">Todas las Carteras</option>
-              {portfolios.map(p => (
+              {!isAsesor && <option value="todos">Todas las Carteras</option>}
+              {availablePortfolios.map(p => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
@@ -66,19 +81,32 @@ export const FilterBar: React.FC = () => {
 
           {/* Asesor */}
           <div>
-            <Select
-              id="filter-advisor"
-              value={filters.advisorId}
-              onChange={(e) => setAdvisorId(e.target.value)}
-              className="py-1.5 text-xs font-medium"
-            >
-              <option value="todos">Todos los Asesores</option>
-              {availableAdvisors.map(a => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ({a.code})
+            {isAsesor ? (
+              <Select
+                id="filter-advisor"
+                value={currentUser?.advisorId || 'todos'}
+                disabled
+                className="py-1.5 text-xs font-medium bg-slate-100 text-slate-700 cursor-not-allowed"
+              >
+                <option value={currentUser?.advisorId || ''}>
+                  {currentUser?.name} ({currentAdvisorObj?.code || 'Mi Cartera'})
                 </option>
-              ))}
-            </Select>
+              </Select>
+            ) : (
+              <Select
+                id="filter-advisor"
+                value={filters.advisorId}
+                onChange={(e) => setAdvisorId(e.target.value)}
+                className="py-1.5 text-xs font-medium"
+              >
+                <option value="todos">Todos los Asesores</option>
+                {availableAdvisors.map(a => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} ({a.code})
+                  </option>
+                ))}
+              </Select>
+            )}
           </div>
         </div>
 

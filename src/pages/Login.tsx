@@ -57,7 +57,7 @@ export const Login: React.FC = () => {
       supervisor: 'supervisor@escall.pe',
       analista: 'analista@escall.pe',
       administrador: 'admin@escall.pe',
-      gerencia: 'gerencia@escall.pe',
+      asesor: 'asesor@escall.pe',
     };
     setEmail(emailMap[role]);
     setPassword('Demo2026*');
@@ -184,11 +184,11 @@ export const Login: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => selectDemoRole('gerencia')}
+                onClick={() => selectDemoRole('asesor')}
                 className="p-2 text-left rounded-lg border border-slate-200 hover:border-amber-300 hover:bg-amber-50/50 transition-colors"
               >
-                <div className="font-semibold text-slate-800">Gerencia</div>
-                <div className="text-[10px] text-slate-500 truncate">gerencia@escall.pe</div>
+                <div className="font-semibold text-slate-800">Asesor</div>
+                <div className="text-[10px] text-slate-500 truncate">asesor@escall.pe</div>
               </button>
 
               <button
