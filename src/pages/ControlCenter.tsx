@@ -119,6 +119,20 @@ export const ControlCenter: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
+            onClick={() => {
+              if (window.confirm('¿Desea restablecer todos los datos del sistema al conjunto de demostración original (100 clientes, 120 cuentas, 400 gestiones)?')) {
+                storage.resetToDefaultSeed();
+                window.location.reload();
+              }
+            }}
+            leftIcon={<RotateCcw className="w-4 h-4 text-amber-600" />}
+            title="Restaurar datos limpios de demostración"
+          >
+            Restaurar Demo
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => navigate('/historial-cargas')}
             leftIcon={<FileSpreadsheet className="w-4 h-4" />}
           >

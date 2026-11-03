@@ -25,7 +25,7 @@ const STORAGE_KEYS = {
   BATCHES: 'escall_batches',
   ALERTS: 'escall_alerts',
   PARAMETERS: 'escall_parameters',
-  IS_INITIALIZED: 'escall_initialized_v2',
+  IS_INITIALIZED: 'escall_demo_mode_v2',
 };
 
 class StorageService {
@@ -53,23 +53,10 @@ class StorageService {
   public ensureInitialized(): void {
     const isInit = this.getItem(STORAGE_KEYS.IS_INITIALIZED);
     if (!isInit) {
-      // Si existía inicialización previa v1 o usuarios con rol gerencia, migrar controladamente
-      const usersRaw = this.getItem(STORAGE_KEYS.USERS);
-      if (usersRaw) {
-        this.migrateLegacyGerenciaRole();
-      } else {
-        this.resetToDefaultSeed();
-      }
-    } else {
-      // Verificar consistencia de roles por si hay estados residuales
-      this.migrateLegacyGerenciaRole();
+      this.resetToDefaultSeed();
     }
   }
 
-  /**
-   * Migración controlada de persistencia: adapta sesiones o usuarios almacenados
-   * bajo el antiguo rol 'gerencia' hacia el rol 'asesor' o 'administrador'.
-   */
   public migrateLegacyGerenciaRole(): void {
     try {
       const usersRaw = this.getItem(STORAGE_KEYS.USERS);
@@ -94,7 +81,6 @@ class StorageService {
           return u;
         });
 
-        // Asegurar que exista al menos un usuario con rol 'asesor'
         const hasAsesor = migratedUsers.some(u => u.role === 'asesor');
         if (!hasAsesor) {
           migratedUsers.push({
@@ -114,26 +100,8 @@ class StorageService {
           this.setItem(STORAGE_KEYS.USERS, JSON.stringify(migratedUsers));
         }
       }
-
-      // Migrar sesión actual si estaba guardada como gerencia
-      if (typeof localStorage !== 'undefined') {
-        const currentUserRaw = localStorage.getItem('escall_current_user');
-        if (currentUserRaw) {
-          const parsed = JSON.parse(currentUserRaw);
-          if (parsed.role === 'gerencia' || parsed.email === 'gerencia@escall.pe') {
-            const adminUser = this.getUsers().find(u => u.role === 'administrador');
-            if (adminUser) {
-              localStorage.setItem('escall_current_user', JSON.stringify(adminUser));
-            } else {
-              localStorage.removeItem('escall_current_user');
-            }
-          }
-        }
-      }
-
-      this.setItem(STORAGE_KEYS.IS_INITIALIZED, 'true');
     } catch (e) {
-      console.warn('Error durante la migración de persistencia:', e);
+      console.warn('Error en migrateLegacyGerenciaRole:', e);
     }
   }
 
@@ -201,11 +169,66 @@ class StorageService {
     return this.getCustomers().find(c => c.id === id);
   }
 
-  public addCustomers(newCustomers: Customer[]): void {
+  public addCustomers(newCustomers: any[], portfolioOverride?: { id: string; name: string }): void {
     const customers = this.getCustomers();
-    // Idempotent merge by documentNumber
     const existingDnis = new Set(customers.map(c => c.documentNumber));
-    const toAdd = newCustomers.filter(c => !existingDnis.has(c.documentNumber));
+    const toAdd: Customer[] = [];
+
+    newCustomers.forEach((item, idx) => {
+      const doc = String(item.documentNumber || item.DOCUMENTO || item.DNI || item.dni || '').trim();
+      if (!doc || existingDnis.has(doc)) return;
+      existingDnis.add(doc);
+
+      if (item.id && item.documentNumber && item.fullName && item.accounts) {
+        toAdd.push(item as Customer);
+      } else {
+        const titular = String(item.TITULAR || item.fullName || 'Cliente Nuevo').trim();
+        const totalDebt = parseFloat(String(item.DEUDA_TOTAL || item.totalDebt || '0').replace(/[^\d.-]/g, '')) || 1500;
+        const capitalDebt = parseFloat(String(item.CAPITAL || item.capitalDebt || '0').replace(/[^\d.-]/g, '')) || Math.round(totalDebt * 0.85);
+        const portId = portfolioOverride?.id || 'port-tec';
+        const portName = portfolioOverride?.name || 'TEC CENTER';
+        const phone = String(item.CEL || item.phone || '987654321').trim();
+        const altPhone = item.CEL2 ? String(item.CEL2).trim() : undefined;
+        const city = String(item.DPTO || item.city || 'Lima').trim();
+        const address = `Distrito ${city}`;
+        const custId = `cust-imp-${Date.now()}-${idx}`;
+        const accId = `acc-imp-${Date.now()}-${idx}`;
+        const accNum = String(item.CADENA || `CTA-${doc}`).trim();
+
+        const account: Account = {
+          id: accId,
+          accountNumber: accNum,
+          customerId: custId,
+          portfolioId: portId,
+          portfolioName: portName,
+          totalDebt,
+          capitalDebt,
+          daysPastDue: 35,
+          status: 'activo',
+        };
+
+        const newCust: Customer = {
+          id: custId,
+          documentNumber: doc,
+          documentType: 'DNI',
+          fullName: titular,
+          phone,
+          altPhone,
+          email: `${doc.toLowerCase()}@ejemplo-demo.pe`,
+          city,
+          address,
+          assignedAdvisorId: 'adv-01',
+          assignedAdvisorName: 'Ana Mendoza Chávez',
+          portfolioId: portId,
+          portfolioName: portName,
+          period: '202611',
+          totalDebt,
+          accounts: [account],
+        };
+        toAdd.push(newCust);
+      }
+    });
+
     const merged = [...customers, ...toAdd];
     this.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(merged));
   }
@@ -293,7 +316,7 @@ class StorageService {
       coverageTargetPercent: 85.0,
       contactabilityTargetPercent: 35.0,
       lastCutoffDate: '2026-11-02 01:00:00',
-      dataCutoffLabel: 'Corte operativo validado al 02/11/2026 01:00 (Staging ESCALL)',
+      dataCutoffLabel: 'Corte operativo validado al 02/11/2026 01:00 (Modo Demostración)',
     };
   }
 

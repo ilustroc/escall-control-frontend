@@ -26,28 +26,37 @@ import {
   CartesianGrid,
 } from 'recharts';
 
-const chartTooltipProps = {
-  contentStyle: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #CBD5E1',
-    borderRadius: '8px',
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
-    padding: '8px 12px',
-    fontSize: '12px',
-  },
-  itemStyle: {
-    color: '#0F172A',
-    fontSize: '12px',
-    fontWeight: 500,
-    paddingTop: '2px',
-    paddingBottom: '2px',
-  },
-  labelStyle: {
-    color: '#0F172A',
-    fontSize: '12px',
-    fontWeight: 700,
-    marginBottom: '4px',
-  },
+const CustomChartTooltip = ({ active, payload, label }: any) => {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div className="bg-white border border-slate-200/90 rounded-lg shadow-lg p-2.5 text-xs min-w-[160px] pointer-events-none z-50">
+      {label && (
+        <div className="font-bold text-slate-800 mb-1.5 pb-1 border-b border-slate-100 flex items-center justify-between">
+          <span>{label}</span>
+        </div>
+      )}
+      <div className="space-y-1.5">
+        {payload.map((entry: any, index: number) => {
+          let name = entry.name;
+          if (entry.dataKey === 'cd') name = 'Contacto Directo (CD)';
+          else if (entry.dataKey === 'ci') name = 'Contacto Indirecto (CI)';
+          else if (entry.dataKey === 'nc') name = 'No Contacto (NC)';
+
+          const color = entry.color || entry.fill || entry.stroke || '#0035C8';
+
+          return (
+            <div key={`tip-${index}`} className="flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs" style={{ backgroundColor: color }} />
+                <span className="text-slate-600 font-medium truncate">{name}:</span>
+              </div>
+              <span className="font-bold text-slate-900 shrink-0">{entry.value}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 };
 
 export const Monitor: React.FC = () => {
@@ -237,7 +246,7 @@ export const Monitor: React.FC = () => {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                 <XAxis dataKey="hora" tick={{ fontSize: 11, fill: '#64748B' }} />
                 <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                <Tooltip {...chartTooltipProps} />
+                <Tooltip content={<CustomChartTooltip />} />
                 <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
                 <Bar dataKey="cd" name="Contacto Directo (CD)" fill="#0035C8" stackId="a" radius={[0, 0, 0, 0]} />
                 <Bar dataKey="ci" name="Contacto Indirecto (CI)" fill="#F59E0B" stackId="a" radius={[0, 0, 0, 0]} />
@@ -286,7 +295,7 @@ export const Monitor: React.FC = () => {
                     <td className="py-3 px-4 text-right text-amber-600">{stat.ci}</td>
                     <td className="py-3 px-4 text-right text-slate-500">{stat.nc}</td>
                     <td className="py-3 px-4 text-right font-bold text-slate-800">
-                      {stat.totalGestiones > 0 ? `${stat.contactabilidad}%` : '—'}
+                      {stat.totalGestiones > 0 ? `${stat.contactabilidad}%` : '-'}
                     </td>
                     <td className="py-3 px-4 text-center">
                       {stat.totalGestiones === 0 ? (

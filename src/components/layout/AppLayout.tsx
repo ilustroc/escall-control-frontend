@@ -22,7 +22,7 @@ export const AppLayout: React.FC = () => {
         <footer className="py-4 px-6 border-t border-slate-200 text-center text-xs text-slate-500 bg-white">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 max-w-7xl mx-auto">
             <span>
-              ESCALL Control — Sistema Interno de Cobranzas · ESCALL Perú
+              ESCALL Control - Sistema Interno de Cobranzas · ESCALL Perú
             </span>
             <span className="text-[11px] text-slate-400">
               © 2026 ESCALL Perú. Todos los derechos reservados.

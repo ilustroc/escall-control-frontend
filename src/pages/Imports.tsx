@@ -383,10 +383,10 @@ export const Imports: React.FC = () => {
                 onChange={(e) => setPeriod(e.target.value)}
                 helperText="Periodo contable al que se imputaran los registros validos"
               >
-                <option value="202611">202611 — Noviembre 2026 (Corte Vigente)</option>
-                <option value="202610">202610 — Octubre 2026 (Historico)</option>
-                <option value="202609">202609 — Septiembre 2026 (Historico)</option>
-                <option value="202608">202608 — Agosto 2026 (Historico)</option>
+                <option value="202611">202611 - Noviembre 2026 (Corte Vigente)</option>
+                <option value="202610">202610 - Octubre 2026 (Historico)</option>
+                <option value="202609">202609 - Septiembre 2026 (Historico)</option>
+                <option value="202608">202608 - Agosto 2026 (Historico)</option>
               </Select>
             </div>
           </CardContent>
@@ -527,7 +527,7 @@ export const Imports: React.FC = () => {
                       <td className="py-2 px-3 font-mono text-slate-400">{idx + 1}</td>
                       {headers.map(h => (
                         <td key={h} className="py-2 px-3 font-mono text-slate-800 whitespace-nowrap">
-                          {String(row[h] || '—')}
+                          {String(row[h] || ' - ')}
                         </td>
                       ))}
                     </tr>

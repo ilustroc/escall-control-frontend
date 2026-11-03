@@ -218,7 +218,7 @@ export const UsersAdmin: React.FC = () => {
                       )}
                     </td>
                     <td className="py-3 px-4 text-slate-500 font-mono">
-                      {u.lastLogin || '—'}
+                      {u.lastLogin || ' - '}
                     </td>
                     <td className="py-3 px-4 text-center">
                       <div className="flex items-center justify-center gap-2">
@@ -288,10 +288,10 @@ export const UsersAdmin: React.FC = () => {
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
             >
-              <option value="supervisor">Supervisor — Monitoreo, rendimientos, PDP y alertas</option>
-              <option value="analista">Analista — Asistente de importación, homologación e historial</option>
-              <option value="asesor">Asesor — Gestión de cartera individual, promesas y alertas</option>
-              <option value="administrador">Administrador — Configuración de usuarios y parámetros</option>
+              <option value="supervisor">Supervisor - Monitoreo, rendimientos, PDP y alertas</option>
+              <option value="analista">Analista - Asistente de importación, homologación e historial</option>
+              <option value="asesor">Asesor - Gestión de cartera individual, promesas y alertas</option>
+              <option value="administrador">Administrador - Configuración de usuarios y parámetros</option>
             </Select>
 
             {role === 'asesor' && (

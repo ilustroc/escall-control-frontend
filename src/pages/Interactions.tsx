@@ -325,11 +325,11 @@ export const Interactions: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-slate-700">
                         {isAsesor ? (
-                          <span className="block font-medium">{item.portfolioName.split('—')[0]}</span>
+                          <span className="block font-medium">{item.portfolioName.split(/[-—]/)[0].trim()}</span>
                         ) : (
                           <>
                             <span className="block font-medium">{item.advisorName}</span>
-                            <span className="text-[10px] text-slate-400">{item.portfolioName.split('—')[0]}</span>
+                            <span className="text-[10px] text-slate-400">{item.portfolioName.split(/[-—]/)[0].trim()}</span>
                           </>
                         )}
                       </td>

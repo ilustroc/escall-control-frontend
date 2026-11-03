@@ -88,21 +88,17 @@ export const Customers: React.FC = () => {
     return ids;
   }, [interactions, filters.period]);
 
-  // Filtrado principal con aislamiento para Asesor (modo local)
+  // Filtrado principal de clientes (modo local)
   const filteredCustomers = useMemo(() => {
     return customers.filter(c => {
-      // Regla de aislamiento para Asesor: únicamente omitir si está asignado explícitamente a otro asesor
-      if (isAsesor) {
-        const myAdvisorId = currentUser?.advisorId || 'adv-01';
-        if (c.assignedAdvisorId && c.assignedAdvisorId !== myAdvisorId) return false;
-      } else {
-        if (filters.advisorId !== 'todos' && c.assignedAdvisorId !== filters.advisorId) return false;
-        if (advisorParam && c.assignedAdvisorId !== advisorParam) return false;
-      }
+      // Regla operativa: los asesores no tienen cartera fija individual; operan sobre toda la cartera comercial.
+      // Si un supervisor o analista filtra por asesor específico, se respeta dicho filtro.
+      if (filters.advisorId !== 'todos' && c.assignedAdvisorId !== filters.advisorId) return false;
+      if (advisorParam && c.assignedAdvisorId !== advisorParam) return false;
 
-      // Filtros globales
+      // Filtros globales (periodo y cartera)
       if (filters.period !== 'todos' && c.period !== filters.period) return false;
-      if (filters.portfolioId !== 'todos' && c.portfolioId !== filters.portfolioId) return false;
+      if (filters.portfolioId !== 'todos' && c.portfolioId !== filters.portfolioId && c.portfolioName !== filters.portfolioId) return false;
 
       // Filtro de gestión (Gestionado vs Sin Gestión)
       const isManaged = managedCustomerIds.has(c.id);
@@ -123,7 +119,7 @@ export const Customers: React.FC = () => {
 
       return true;
     });
-  }, [customers, filters, advisorParam, isAsesor, currentUser?.advisorId, managementFilter, searchTerm, managedCustomerIds]);
+  }, [customers, filters, advisorParam, managementFilter, searchTerm, managedCustomerIds]);
 
   // Paginación local
   const totalPagesLocal = Math.ceil(filteredCustomers.length / pageSize) || 1;
@@ -324,7 +320,7 @@ export const Customers: React.FC = () => {
                         </td>
                         <td className="py-3 px-4 text-slate-700">
                           <span className="text-[11px] font-medium block truncate max-w-[130px]">
-                            {customer.portfolioName.split('—')[0]}
+                            {customer.portfolioName.split(/[-—]/)[0].trim()}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-slate-800 font-medium">

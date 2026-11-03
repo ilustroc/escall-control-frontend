@@ -35,7 +35,7 @@ export function filterCustomers(customers: Customer[], filters: GlobalFilterStat
     if (filters.period !== 'todos' && c.period !== filters.period) {
       return false;
     }
-    if (filters.portfolioId !== 'todos' && c.portfolioId !== filters.portfolioId) {
+    if (filters.portfolioId !== 'todos' && c.portfolioId !== filters.portfolioId && c.portfolioName !== filters.portfolioId) {
       return false;
     }
     if (filters.advisorId !== 'todos' && c.assignedAdvisorId !== filters.advisorId) {
@@ -50,7 +50,7 @@ export function filterInteractions(interactions: Interaction[], filters: GlobalF
     if (filters.period !== 'todos' && i.period !== filters.period) {
       return false;
     }
-    if (filters.portfolioId !== 'todos' && i.portfolioId !== filters.portfolioId) {
+    if (filters.portfolioId !== 'todos' && i.portfolioId !== filters.portfolioId && i.portfolioName !== filters.portfolioId) {
       return false;
     }
     if (filters.advisorId !== 'todos' && i.advisorId !== filters.advisorId) {
@@ -71,7 +71,7 @@ export function filterPromises(promises: PaymentPromise[], filters: GlobalFilter
     if (filters.period !== 'todos' && p.period !== filters.period) {
       return false;
     }
-    if (filters.portfolioId !== 'todos' && p.portfolioId !== filters.portfolioId) {
+    if (filters.portfolioId !== 'todos' && p.portfolioId !== filters.portfolioId && p.portfolioName !== filters.portfolioId) {
       return false;
     }
     if (filters.advisorId !== 'todos' && p.advisorId !== filters.advisorId) {
@@ -97,7 +97,7 @@ export function filterPayments(
     if (filters.period !== 'todos' && p.period !== filters.period) {
       return false;
     }
-    if (filters.portfolioId !== 'todos' && p.portfolioId !== filters.portfolioId) {
+    if (filters.portfolioId !== 'todos' && p.portfolioId !== filters.portfolioId && p.portfolioName !== filters.portfolioId) {
       return false;
     }
     if (filters.advisorId !== 'todos') {

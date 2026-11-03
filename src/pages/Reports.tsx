@@ -318,7 +318,7 @@ export const Reports: React.FC = () => {
                         {item.portfolioName || item.channel || item.period}
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono font-bold">
-                        {item.amount ? formatPEN(item.amount) : item.durationSeconds ? `${item.durationSeconds}s` : '—'}
+                        {item.amount ? formatPEN(item.amount) : item.durationSeconds ? `${item.durationSeconds}s` : '-'}
                       </td>
                       <td className="py-2.5 px-4 text-center">
                         <Badge variant="neutral" size="sm">

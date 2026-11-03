@@ -316,7 +316,7 @@ export const Advisors: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <span className="text-slate-600 block text-[11px] truncate max-w-[140px]">
-                        {row.advisor.portfolioName.split('—')[0]}
+                        {row.advisor.portfolioName.split(/[-—]/)[0].trim()}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right font-medium text-slate-800">{row.assignedCustomers}</td>

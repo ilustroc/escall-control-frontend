@@ -8,7 +8,18 @@ import { formatPEN } from '../services/metrics';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { Modal } from '../components/ui/Modal';
+import { Select } from '../components/ui/Select';
+import { Input } from '../components/ui/Input';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Interaction, PaymentPromise, ContactType } from '../types';
+
+interface TipItem {
+  id: number;
+  contactType: ContactType;
+  code: string;
+  label: string;
+}
 import {
   ArrowLeft,
   User,
@@ -23,18 +34,46 @@ import {
   CheckCircle,
   AlertCircle,
   FileText,
+  PlusCircle,
 } from 'lucide-react';
+
+const TIPIFICACIONES_DISPONIBLES: TipItem[] = [
+  { id: 1, contactType: 'CD', code: 'CANCELACION', label: 'CD - CANCELACION' },
+  { id: 2, contactType: 'CD', code: 'PAGO_PARCIAL', label: 'CD - PAGO PARCIAL' },
+  { id: 3, contactType: 'CD', code: 'CONVENIO_PAGO', label: 'CD - CONVENIO DE PAGO' },
+  { id: 4, contactType: 'CD', code: 'PROMESA_PAGO', label: 'CD - PROMESA DE PAGO (Genera PDP)' },
+  { id: 5, contactType: 'CD', code: 'NEGOCIACION', label: 'CD - NEGOCIACION' },
+  { id: 6, contactType: 'CD', code: 'RECORDATORIO_PAGO', label: 'CD - RECORDATORIO DE PAGO' },
+  { id: 7, contactType: 'CD', code: 'SEGUIMIENTO', label: 'CD - SEGUIMIENTO' },
+  { id: 8, contactType: 'CD', code: 'SOLICITA_LLAMAR', label: 'CD - TITULAR SOLICITA VOLVER A LLAMAR' },
+  { id: 9, contactType: 'CD', code: 'RECLAMO', label: 'CD - RECLAMO' },
+  { id: 10, contactType: 'CI', code: 'ENCARGO_DOMICILIO', label: 'CI - ENCARGO EN DOMICILIO' },
+  { id: 11, contactType: 'NC', code: 'ILOCALIZADO', label: 'NC - ILOCALIZADO' },
+  { id: 12, contactType: 'NC', code: 'NUMERO_EQUIVOCADO', label: 'NC - NUMERO EQUIVOCADO' },
+  { id: 13, contactType: 'NC', code: 'FALLECIDO', label: 'NC - FALLECIDO' },
+  { id: 14, contactType: 'NC', code: 'BUZON_VOZ', label: 'NC - BUZON DE VOZ' },
+  { id: 15, contactType: 'NC', code: 'NO_CONTESTA', label: 'NC - NO CONTESTA' },
+];
 
 export const CustomerDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { role, currentUser } = useAuth();
+  const { currentUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'gestiones' | 'promesas' | 'pagos' | 'cuentas'>('gestiones');
-
   const [apiCustomer, setApiCustomer] = useState<any | null>(null);
   const [isForbiddenApi, setIsForbiddenApi] = useState(false);
-  const [isLoadingApi, setIsLoadingApi] = useState(false);
+  const [, setIsLoadingApi] = useState(false);
+  const [localVersion, setLocalVersion] = useState(0);
+
+  // Estados para Modal de Registro de Gestión
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [contactType, setContactType] = useState<'CD' | 'CI' | 'NC'>('CD');
+  const [selectedTipId, setSelectedTipId] = useState<number>(4); // Default: PROMESA_PAGO
+  const [promiseAmount, setPromiseAmount] = useState<string>('500.00');
+  const [promiseDate, setPromiseDate] = useState<string>('2026-11-06');
+  const [notes, setNotes] = useState<string>('Titular contactado en línea principal. Confirma compromiso de pago formal.');
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isApiEnabled() || !id) return;
@@ -54,34 +93,28 @@ export const CustomerDetail: React.FC = () => {
   }, [id]);
 
   const customer = (isApiEnabled() && apiCustomer) ? apiCustomer : storage.getCustomerById(id || '');
-  const allInteractions = storage.getInteractions();
-  const allPromises = storage.getPromises();
-  const allPayments = storage.getPayments();
+  const allInteractions = useMemo(() => storage.getInteractions(), [localVersion]);
+  const allPromises = useMemo(() => storage.getPromises(), [localVersion]);
+  const allPayments = useMemo(() => storage.getPayments(), [localVersion]);
 
-  // Validación estricta de aislamiento de cartera para rol Asesor
+  // Validación de acceso
   if (isForbiddenApi) return <AccessDenied />;
-  if (!isApiEnabled() && customer && role === 'asesor') {
-    const myAdvisorId = currentUser?.advisorId || 'adv-01';
-    if (customer.assignedAdvisorId !== myAdvisorId) {
-      return <AccessDenied />;
-    }
-  }
 
   // Filtrar datos específicos de este cliente
   const customerInteractions = useMemo(() => {
     if (isApiEnabled() && apiCustomer && apiCustomer.interactions) return apiCustomer.interactions;
     return allInteractions.filter(i => i.customerId === customer?.id || i.customerDoc === customer?.documentNumber);
-  }, [allInteractions, customer]);
+  }, [allInteractions, customer, apiCustomer]);
 
   const customerPromises = useMemo(() => {
     if (isApiEnabled() && apiCustomer && apiCustomer.promises) return apiCustomer.promises;
     return allPromises.filter(p => p.customerId === customer?.id || p.customerDoc === customer?.documentNumber);
-  }, [allPromises, customer]);
+  }, [allPromises, customer, apiCustomer]);
 
   const customerPayments = useMemo(() => {
     if (isApiEnabled() && apiCustomer && apiCustomer.payments) return apiCustomer.payments;
     return allPayments.filter(p => p.customerId === customer?.id || p.customerDoc === customer?.documentNumber);
-  }, [allPayments, customer]);
+  }, [allPayments, customer, apiCustomer]);
 
   if (!customer) {
     return (
@@ -100,6 +133,72 @@ export const CustomerDetail: React.FC = () => {
   }
 
   const isManaged = customerInteractions.length > 0;
+
+  const handleContactTypeChange = (ct: 'CD' | 'CI' | 'NC') => {
+    setContactType(ct);
+    const available = TIPIFICACIONES_DISPONIBLES.filter(t => t.contactType === ct);
+    if (available.length > 0) {
+      setSelectedTipId(available[0].id);
+    }
+  };
+
+  const handleSaveInteraction = (e: React.FormEvent) => {
+    e.preventDefault();
+    const tip = TIPIFICACIONES_DISPONIBLES.find(t => t.id === selectedTipId) || TIPIFICACIONES_DISPONIBLES[3];
+    const now = new Date();
+    const intId = `int-${Date.now()}`;
+
+    const newInt: Interaction = {
+      id: intId,
+      customerId: customer.id,
+      customerName: customer.fullName,
+      customerDoc: customer.documentNumber,
+      advisorId: currentUser?.advisorId || 'adv-01',
+      advisorName: currentUser?.name || 'Ana Mendoza Chávez',
+      portfolioId: customer.portfolioId,
+      portfolioName: customer.portfolioName,
+      accountId: customer.accounts[0]?.id || `acc-${customer.id}-1`,
+      dateTime: now.toISOString().slice(0, 19),
+      contactType: tip.contactType,
+      subContactType: tip.contactType === 'CD' ? 'CD+' : (tip.contactType === 'CI' ? 'CI' : 'NC_NO_CONTESTA'),
+      typification: tip.code.replace(/_/g, ' '),
+      notes: notes || 'Gestión telefónica registrada desde Ficha 360°.',
+      channel: 'Llamada Saliente',
+      durationSeconds: tip.contactType === 'CD' ? 180 : 25,
+      period: customer.period || '202611',
+    };
+
+    storage.addInteractions([newInt]);
+
+    // Si tipificación es PROMESA DE PAGO (ID 4)
+    if (tip.id === 4) {
+      const pAmount = parseFloat(promiseAmount) || 500;
+      const newPromise: PaymentPromise = {
+        id: `pdp-${Date.now()}`,
+        customerId: customer.id,
+        customerName: customer.fullName,
+        customerDoc: customer.documentNumber,
+        advisorId: currentUser?.advisorId || 'adv-01',
+        advisorName: currentUser?.name || 'Ana Mendoza Chávez',
+        portfolioId: customer.portfolioId,
+        portfolioName: customer.portfolioName,
+        accountId: customer.accounts[0]?.id || `acc-${customer.id}-1`,
+        interactionId: intId,
+        amount: pAmount,
+        promiseDate: promiseDate || '2026-11-06',
+        creationDate: now.toISOString().slice(0, 10),
+        status: 'vigente',
+        notes: `Promesa de S/ ${pAmount.toFixed(2)} registrada en Ficha 360° para ${customer.portfolioName}.`,
+        period: customer.period || '202611',
+      };
+      storage.savePromise(newPromise);
+    }
+
+    setLocalVersion(v => v + 1);
+    setIsModalOpen(false);
+    setFeedback('Gestión registrada exitosamente. Estado de cliente e indicadores actualizados.');
+    setTimeout(() => setFeedback(null), 4000);
+  };
 
   return (
     <div className="space-y-6">
@@ -120,8 +219,25 @@ export const CustomerDetail: React.FC = () => {
           ) : (
             <Badge variant="danger">Sin Gestión en Periodo Actual</Badge>
           )}
+
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setIsModalOpen(true)}
+            leftIcon={<PhoneCall className="w-3.5 h-3.5" />}
+          >
+            Registrar Gestión
+          </Button>
         </div>
       </div>
+
+      {/* Feedback banner */}
+      {feedback && (
+        <div className="p-3.5 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center gap-2.5 text-xs text-emerald-800 font-medium animate-in fade-in">
+          <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{feedback}</span>
+        </div>
+      )}
 
       {/* Main 360 Header Card */}
       <Card className="border-l-4 border-l-blue-600">
@@ -252,7 +368,9 @@ export const CustomerDetail: React.FC = () => {
             {customerInteractions.length === 0 ? (
               <EmptyState
                 title="Sin gestiones registradas"
-                description="Este cliente aún no ha sido contactado por el asesor asignado en el periodo actual."
+                description="Este cliente aún no registra intentos de contacto en el periodo actual."
+                actionLabel="Registrar Primera Gestión"
+                onAction={() => setIsModalOpen(true)}
               />
             ) : (
               <div className="overflow-x-auto">
@@ -260,32 +378,37 @@ export const CustomerDetail: React.FC = () => {
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
                       <th className="py-3 px-4">Fecha y Hora</th>
-                      <th className="py-3 px-4">Tipo Contacto</th>
-                      <th className="py-3 px-4">Tipificación</th>
                       <th className="py-3 px-4">Canal</th>
                       <th className="py-3 px-4">Asesor</th>
-                      <th className="py-3 px-4">Notas de la Gestión</th>
+                      <th className="py-3 px-4 text-center">Tipo Contacto</th>
+                      <th className="py-3 px-4">Tipificación</th>
+                      <th className="py-3 px-4">Notas / Bitácora</th>
+                      <th className="py-3 px-4 text-right">Duración</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {customerInteractions.map((i: any) => (
-                      <tr key={i.id} className="hover:bg-slate-50/80">
-                        <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
-                          {i.dateTime.replace('T', ' ').slice(0, 16)}
+                    {customerInteractions.map((item: any) => (
+                      <tr key={item.id} className="hover:bg-slate-50/80">
+                        <td className="py-3 px-4 font-mono font-medium text-slate-800 whitespace-nowrap">
+                          {item.dateTime?.replace('T', ' ')}
                         </td>
-                        <td className="py-3 px-4">
-                          {i.contactType === 'CD' ? (
-                            <Badge variant="default" size="sm">CD (Directo)</Badge>
-                          ) : i.contactType === 'CI' ? (
-                            <Badge variant="warning" size="sm">CI (Indirecto)</Badge>
-                          ) : (
-                            <Badge variant="neutral" size="sm">NC (No Contacto)</Badge>
-                          )}
+                        <td className="py-3 px-4 text-slate-600">{item.channel || 'Llamada Saliente'}</td>
+                        <td className="py-3 px-4 font-medium text-slate-800">{item.advisorName}</td>
+                        <td className="py-3 px-4 text-center">
+                          <Badge
+                            variant={item.contactType === 'CD' ? 'success' : item.contactType === 'CI' ? 'warning' : 'neutral'}
+                            size="sm"
+                          >
+                            {item.contactType}
+                          </Badge>
                         </td>
-                        <td className="py-3 px-4 font-semibold text-slate-800">{i.typification}</td>
-                        <td className="py-3 px-4 text-slate-600">{i.channel}</td>
-                        <td className="py-3 px-4 text-slate-700">{i.advisorName}</td>
-                        <td className="py-3 px-4 text-slate-600 max-w-sm">{i.notes}</td>
+                        <td className="py-3 px-4 font-semibold text-slate-900">{item.typification}</td>
+                        <td className="py-3 px-4 text-slate-500 max-w-sm truncate" title={item.notes}>
+                          {item.notes}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono text-slate-600">
+                          {Math.floor((item.durationSeconds || 0) / 60)}m {(item.durationSeconds || 0) % 60}s
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -300,51 +423,53 @@ export const CustomerDetail: React.FC = () => {
       {activeTab === 'promesas' && (
         <Card>
           <CardHeader>
-            <CardTitle>Promesas de Pago (PDP)</CardTitle>
-            <CardDescription>Compromisos pactados y estado de cumplimiento con recaudación</CardDescription>
+            <CardTitle>Compromisos de Pago Pactados</CardTitle>
+            <CardDescription>Promesas de amortización formal acordadas con el deudor</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             {customerPromises.length === 0 ? (
               <EmptyState
-                title="Sin compromisos de pago"
-                description="No existen promesas de pago registradas para este deudor."
+                title="Sin promesas registradas"
+                description="Este cliente no registra compromisos de pago en el corte actual."
               />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
-                      <th className="py-3 px-4">Fecha Compromiso</th>
-                      <th className="py-3 px-4 text-right">Monto Acordado</th>
-                      <th className="py-3 px-4 text-center">Estado PDP</th>
-                      <th className="py-3 px-4 text-right">Monto Pagado</th>
+                      <th className="py-3 px-4">Fecha Promesa</th>
                       <th className="py-3 px-4">Asesor</th>
+                      <th className="py-3 px-4 text-right">Monto Pactado</th>
+                      <th className="py-3 px-4 text-center">Estado</th>
+                      <th className="py-3 px-4 text-right">Monto Pagado</th>
                       <th className="py-3 px-4">Observaciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {customerPromises.map((p: any) => (
-                      <tr key={p.id} className="hover:bg-slate-50/80">
-                        <td className="py-3 px-4 font-mono font-medium text-slate-800">{p.promiseDate}</td>
+                    {customerPromises.map((pdp: any) => (
+                      <tr key={pdp.id} className="hover:bg-slate-50/80">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-900">{pdp.promiseDate}</td>
+                        <td className="py-3 px-4 text-slate-700">{pdp.advisorName}</td>
                         <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
-                          {formatPEN(p.amount)}
+                          {formatPEN(pdp.amount)}
                         </td>
                         <td className="py-3 px-4 text-center">
-                          {p.status === 'cumplida' ? (
+                          {pdp.status === 'cumplida' ? (
                             <Badge variant="success" size="sm">Cumplida</Badge>
-                          ) : p.status === 'vencida' ? (
+                          ) : pdp.status === 'vencida' ? (
                             <Badge variant="danger" size="sm">Vencida</Badge>
-                          ) : p.status === 'vence_hoy' ? (
+                          ) : pdp.status === 'vence_hoy' ? (
                             <Badge variant="warning" size="sm">Vence Hoy</Badge>
                           ) : (
                             <Badge variant="info" size="sm">Vigente</Badge>
                           )}
                         </td>
                         <td className="py-3 px-4 text-right font-mono text-emerald-700 font-semibold">
-                          {p.paidAmount ? formatPEN(p.paidAmount) : '—'}
+                          {pdp.paidAmount ? formatPEN(pdp.paidAmount) : ' - '}
                         </td>
-                        <td className="py-3 px-4 text-slate-700">{p.advisorName}</td>
-                        <td className="py-3 px-4 text-slate-500">{p.notes}</td>
+                        <td className="py-3 px-4 text-slate-500 max-w-sm truncate" title={pdp.notes}>
+                          {pdp.notes}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -455,6 +580,112 @@ export const CustomerDetail: React.FC = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Modal: Registrar Gestión */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="Registrar Gestión Telefónica"
+        description={`Registrar llamada para el cliente ${customer.fullName} (${customer.documentNumber})`}
+        maxWidth="lg"
+      >
+        <form onSubmit={handleSaveInteraction} className="space-y-4">
+          <div>
+            <label className="text-xs font-semibold text-slate-700 block mb-1">
+              Tipo de Contacto General
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(['CD', 'CI', 'NC'] as const).map(ct => (
+                <button
+                  type="button"
+                  key={ct}
+                  onClick={() => handleContactTypeChange(ct)}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
+                    contactType === ct
+                      ? 'border-blue-600 bg-blue-50 text-[#0035C8] ring-2 ring-blue-500/20'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  {ct === 'CD' ? 'Contacto Directo' : ct === 'CI' ? 'Contacto Indirecto' : 'No Contacto'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <Select
+              label="Tipificación Oficial ESCALL"
+              value={selectedTipId.toString()}
+              onChange={(e) => setSelectedTipId(Number(e.target.value))}
+            >
+              {TIPIFICACIONES_DISPONIBLES.filter(t => t.contactType === contactType).map(t => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          {/* Campos condicionales si es PROMESA DE PAGO */}
+          {selectedTipId === 4 && (
+            <div className="p-3.5 bg-blue-50/60 border border-blue-200 rounded-xl space-y-3">
+              <span className="text-xs font-bold text-[#0035C8] block">
+                Datos del Compromiso de Pago (PDP)
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="Monto Acordado (S/)"
+                  type="number"
+                  step="10"
+                  value={promiseAmount}
+                  onChange={(e) => setPromiseAmount(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Fecha Límite de Pago"
+                  type="date"
+                  value={promiseDate}
+                  onChange={(e) => setPromiseDate(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="text-xs font-semibold text-slate-700 block mb-1">
+              Observaciones de la Gestión
+            </label>
+            <textarea
+              rows={3}
+              className="w-full text-xs rounded-lg border border-slate-300 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0035C8]/20 focus:border-[#0035C8]"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Ingrese detalles relevantes de la conversación..."
+              required
+            />
+          </div>
+
+          <div className="pt-2 flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsModalOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              leftIcon={<PlusCircle className="w-3.5 h-3.5" />}
+            >
+              Guardar Gestión
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

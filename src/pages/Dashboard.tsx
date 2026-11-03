@@ -37,28 +37,39 @@ import {
   CartesianGrid,
 } from 'recharts';
 
-const chartTooltipProps = {
-  contentStyle: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #CBD5E1',
-    borderRadius: '8px',
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
-    padding: '8px 12px',
-    fontSize: '12px',
-  },
-  itemStyle: {
-    color: '#0F172A',
-    fontSize: '12px',
-    fontWeight: 500,
-    paddingTop: '2px',
-    paddingBottom: '2px',
-  },
-  labelStyle: {
-    color: '#0F172A',
-    fontSize: '12px',
-    fontWeight: 700,
-    marginBottom: '4px',
-  },
+const CustomChartTooltip = ({ active, payload, label }: any) => {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div className="bg-white border border-slate-200/90 rounded-lg shadow-lg p-2.5 text-xs min-w-[160px] pointer-events-none z-50">
+      {label && (
+        <div className="font-bold text-slate-800 mb-1.5 pb-1 border-b border-slate-100 flex items-center justify-between">
+          <span>{label}</span>
+        </div>
+      )}
+      <div className="space-y-1.5">
+        {payload.map((entry: any, index: number) => {
+          let name = entry.name;
+          if (entry.dataKey === 'gestiones') name = 'Total Gestiones';
+          else if (entry.dataKey === 'contactoDirecto') name = 'Contacto Directo (CD)';
+          else if (entry.dataKey === 'asignados') name = 'Clientes Asignados';
+          else if (entry.dataKey === 'gestionados') name = 'Clientes Gestionados';
+          else if (entry.dataKey === 'promesas') name = 'Promesas (PDP)';
+
+          const color = entry.color || entry.fill || entry.stroke || '#0035C8';
+
+          return (
+            <div key={`tip-${index}`} className="flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs" style={{ backgroundColor: color }} />
+                <span className="text-slate-600 font-medium truncate">{name}:</span>
+              </div>
+              <span className="font-bold text-slate-900 shrink-0">{entry.value}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 };
 
 export const Dashboard: React.FC = () => {
@@ -74,13 +85,8 @@ export const Dashboard: React.FC = () => {
   const payments = storage.getPayments();
   const advisors = storage.getAdvisors();
 
-  // En forzamiento de seguridad: si es asesor, solo consulta su propio advisorId
-  const effectiveFilters = useMemo(() => {
-    if (isAsesor && currentUser?.advisorId) {
-      return { ...filters, advisorId: currentUser.advisorId };
-    }
-    return filters;
-  }, [filters, isAsesor, currentUser?.advisorId]);
+  // Los asesores pueden consultar las carteras autorizadas libremente
+  const effectiveFilters = filters;
 
   const currentAdvisor = useMemo(() => {
     if (isAsesor && currentUser?.advisorId) {
@@ -231,7 +237,7 @@ export const Dashboard: React.FC = () => {
       const cov = pCusts.length > 0 ? (managedIds.size / pCusts.length) * 100 : 0;
 
       return {
-        name: p.code.replace('CART-', ''),
+        name: p.name,
         asignados: pCusts.length,
         gestionados: managedIds.size,
         promesas: pProms.length,
@@ -449,10 +455,7 @@ export const Dashboard: React.FC = () => {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                     <XAxis dataKey="hora" tick={{ fontSize: 11, fill: '#64748B' }} />
                     <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                    <Tooltip
-                      {...chartTooltipProps}
-                      formatter={(val: any, name: any) => [val, name === 'gestiones' ? 'Total Gestiones' : 'Contacto Directo (CD)']}
-                    />
+                    <Tooltip content={<CustomChartTooltip />} />
                     <Area type="monotone" dataKey="gestiones" stroke="#0035C8" strokeWidth={2} fillOpacity={1} fill="url(#colorGestiones)" />
                     <Area type="monotone" dataKey="contactoDirecto" stroke="#10A66A" strokeWidth={2} fillOpacity={1} fill="url(#colorCD)" />
                   </AreaChart>
@@ -500,7 +503,7 @@ export const Dashboard: React.FC = () => {
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip {...chartTooltipProps} />
+                    <Tooltip content={<CustomChartTooltip />} />
                     <Legend verticalAlign="bottom" height={36} iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
                   </PieChart>
                 </ResponsiveContainer>
@@ -551,7 +554,7 @@ export const Dashboard: React.FC = () => {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                   <XAxis dataKey="dia" tick={{ fontSize: 11, fill: '#64748B' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <Tooltip {...chartTooltipProps} />
+                  <Tooltip content={<CustomChartTooltip />} />
                   <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
                   <Bar dataKey="gestiones" name="Total Gestiones" fill="#0035C8" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="contactoDirecto" name="Contactos Directos (CD)" fill="#10A66A" radius={[4, 4, 0, 0]} />
@@ -586,7 +589,7 @@ export const Dashboard: React.FC = () => {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <Tooltip {...chartTooltipProps} />
+                  <Tooltip content={<CustomChartTooltip />} />
                   <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
                   <Bar dataKey="asignados" name="Clientes Asignados" fill="#94A3B8" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="gestionados" name="Clientes Gestionados" fill="#0035C8" radius={[4, 4, 0, 0]} />
