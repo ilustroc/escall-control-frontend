@@ -29,8 +29,12 @@ export const catalogsApi = {
   /**
    * Catálogo de carteras y entidades activas
    */
-  async getCarteras(): Promise<Portfolio[]> {
-    const res = await request<{ data: Portfolio[] }>('/catalogs/carteras');
+  async getCarteras(params?: { type?: string; exclude_demo?: boolean }): Promise<Portfolio[]> {
+    const query = new URLSearchParams();
+    if (params?.type) query.append('type', params.type);
+    if (params?.exclude_demo) query.append('exclude_demo', 'true');
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    const res = await request<{ data: Portfolio[] }>(`/catalogs/carteras${qs}`);
     return res.data;
   },
 

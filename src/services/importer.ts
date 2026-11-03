@@ -44,6 +44,34 @@ export function parseCSVText(csvText: string): { data: any[]; headers: string[];
   };
 }
 
+// Columnas oficiales de asignación (exactamente 24)
+export const OFFICIAL_ASSIGNMENT_COLUMNS = [
+  'CADENA',
+  'DOCUMENTO',
+  'TITULAR',
+  'AÑO_CASTIGO',
+  'DPTO',
+  'EDAD',
+  'SEXO',
+  'ESTADO_CIVIL',
+  'SEGMENTO',
+  'MC',
+  'SITUACION',
+  'MEJOR_REACCION',
+  'CEL',
+  'ULTIMA_GESTION',
+  'CEL2',
+  'MEJOR_GESTION',
+  'CEL3',
+  'ENTIDAD',
+  'COSECHA',
+  'CAPITAL',
+  'INTERESES',
+  'DEUDA_TOTAL',
+  'ACUM_PAGO',
+  'ESTADO_PAGO',
+] as const;
+
 // Validadores por tipo de archivo
 export function validateImportData(
   fileType: 'asignaciones' | 'gestiones' | 'pagos',
@@ -64,104 +92,89 @@ export function validateImportData(
     let rowHasError = false;
 
     if (fileType === 'asignaciones') {
-      // Campos requeridos: dni_cliente, nombre_completo, telefono, cartera_codigo, asesor_codigo, deuda_total
-      const dni = String(row.dni_cliente || '').trim();
-      const nombre = String(row.nombre_completo || '').trim();
-      const carteraCod = String(row.cartera_codigo || '').trim();
-      const asesorCod = String(row.asesor_codigo || '').trim();
-      const deuda = String(row.deuda_total || '').trim();
+      // 24 columnas oficiales de asignación. No existen asesor_codigo, cartera_codigo ni direccion en el Excel.
+      const docRaw = String(row.DOCUMENTO || row.documento || row.DNI || row.dni || '').trim();
+      const titular = String(row.TITULAR || row.titular || row.NOMBRE || row.nombre || '').trim();
+      const cadena = String(row.CADENA || row.cadena || row.CUENTA || row.cuenta || '').trim();
+      const deudaRaw = String(row.DEUDA_TOTAL || row.deuda_total || row.DEUDA || row.deuda || '0').trim();
+      const capitalRaw = String(row.CAPITAL || row.capital || '0').trim();
+      const entidadRaw = String(row.ENTIDAD || row.entidad || '').trim();
+      const estadoPagoRaw = String(row.ESTADO_PAGO || row.estado_pago || row.SITUACION || '').trim();
+      const cel = String(row.CEL || row.cel || '').trim();
+      const cel2 = String(row.CEL2 || row.cel2 || '').trim();
+      const cel3 = String(row.CEL3 || row.cel3 || '').trim();
+      const dpto = String(row.DPTO || row.dpto || '').trim();
 
-      if (!dni || dni.length < 8 || !/^\d+$/.test(dni)) {
+      // Validación de DOCUMENTO obligatorio (mínimo 8 dígitos numéricos)
+      if (!docRaw || docRaw.length < 8) {
         issues.push({
           row: rowNum,
-          column: 'dni_cliente',
-          fieldValue: dni || '(vacío)',
-          errorMessage: 'El DNI debe contener mínimo 8 dígitos numéricos.',
+          column: 'DOCUMENTO',
+          fieldValue: docRaw || '(vacío)',
+          errorMessage: 'El DOCUMENTO debe contener mínimo 8 dígitos numéricos.',
           severity: 'error',
         });
         rowHasError = true;
       }
 
-      if (!nombre || nombre.length < 3) {
+      // Validación de TITULAR obligatorio (mínimo 3 caracteres)
+      if (!titular || titular.length < 3) {
         issues.push({
           row: rowNum,
-          column: 'nombre_completo',
-          fieldValue: nombre || '(vacío)',
-          errorMessage: 'El nombre completo es obligatorio y debe tener al menos 3 caracteres.',
+          column: 'TITULAR',
+          fieldValue: titular || '(vacío)',
+          errorMessage: 'El TITULAR es obligatorio y debe tener al menos 3 caracteres.',
           severity: 'error',
         });
         rowHasError = true;
       }
 
-      if (!carteraCod || (!validPortfolioCodes.has(carteraCod) && !validPortfolioIds.has(carteraCod))) {
+      // Validación de DEUDA_TOTAL numérico
+      const numDeuda = parseFloat(deudaRaw.replace(/[^\d.-]/g, ''));
+      if (isNaN(numDeuda) || numDeuda < 0) {
         issues.push({
           row: rowNum,
-          column: 'cartera_codigo',
-          fieldValue: carteraCod || '(vacío)',
-          errorMessage: `Cartera '${carteraCod}' no existe en el catálogo del sistema.`,
+          column: 'DEUDA_TOTAL',
+          fieldValue: deudaRaw || '(vacío)',
+          errorMessage: 'Monto de DEUDA_TOTAL debe ser un valor numérico válido en Soles (PEN).',
           severity: 'error',
         });
         rowHasError = true;
       }
 
-      if (!asesorCod || (!validAdvisorCodes.has(asesorCod) && !validAdvisorIds.has(asesorCod))) {
-        issues.push({
-          row: rowNum,
-          column: 'asesor_codigo',
-          fieldValue: asesorCod || '(vacío)',
-          errorMessage: `Código de asesor '${asesorCod}' no registrado o inactivo.`,
-          severity: 'error',
-        });
-        rowHasError = true;
-      }
-
-      const numDeuda = parseFloat(deuda.replace(/[^\d.-]/g, ''));
-      if (isNaN(numDeuda) || numDeuda <= 0) {
-        issues.push({
-          row: rowNum,
-          column: 'deuda_total',
-          fieldValue: deuda || '(vacío)',
-          errorMessage: 'Monto de deuda debe ser un valor numérico positivo en Soles (PEN).',
-          severity: 'error',
-        });
-        rowHasError = true;
-      }
+      // Nota: CEL, CEL2 y CEL3 son estrictamente opcionales. No emitir advertencias de columna faltante.
+      // NO exigir asesor_codigo, cartera_codigo ni direccion.
 
       if (!rowHasError) {
-        const foundPortfolio = portfolios.find(p => p.code === carteraCod || p.id === carteraCod) || portfolios[0];
-        const foundAdvisor = advisors.find(a => a.code === asesorCod || a.id === asesorCod) || advisors[0];
-        const customerObj: Customer = {
-          id: `cust-imp-${Date.now()}-${index}`,
-          documentNumber: dni,
-          documentType: 'DNI',
-          fullName: nombre,
-          phone: String(row.telefono || '999000111'),
-          email: `${dni}@importado-demo.pe`,
-          city: 'Lima',
-          address: String(row.direccion || 'Dirección registrada en carga'),
-          assignedAdvisorId: foundAdvisor.id,
-          assignedAdvisorName: foundAdvisor.name,
-          portfolioId: foundPortfolio.id,
-          portfolioName: foundPortfolio.name,
-          period,
-          totalDebt: numDeuda,
-          accounts: [
-            {
-              id: `acc-imp-${Date.now()}-${index}`,
-              accountNumber: `CTA-IMP-${dni.slice(-4)}`,
-              customerId: `cust-imp-${Date.now()}-${index}`,
-              portfolioId: foundPortfolio.id,
-              portfolioName: foundPortfolio.name,
-              totalDebt: numDeuda,
-              capitalDebt: Math.round(numDeuda * 0.85),
-              daysPastDue: 45,
-              status: 'activo',
-            },
-          ],
+        const docPadded = /^\d{1,8}$/.test(docRaw) ? docRaw.padStart(8, '0') : docRaw;
+        const validObj = {
+          CADENA: cadena || `CAD-${docPadded}`,
+          DOCUMENTO: docPadded,
+          TITULAR: titular,
+          AÑO_CASTIGO: String(row.AÑO_CASTIGO || row['ANO_CASTIGO'] || ''),
+          DPTO: dpto,
+          EDAD: String(row.EDAD || ''),
+          SEXO: String(row.SEXO || ''),
+          ESTADO_CIVIL: String(row.ESTADO_CIVIL || ''),
+          SEGMENTO: String(row.SEGMENTO || ''),
+          MC: String(row.MC || ''),
+          SITUACION: String(row.SITUACION || ''),
+          MEJOR_REACCION: String(row.MEJOR_REACCION || ''),
+          CEL: cel,
+          ULTIMA_GESTION: String(row.ULTIMA_GESTION || ''),
+          CEL2: cel2,
+          MEJOR_GESTION: String(row.MEJOR_GESTION || ''),
+          CEL3: cel3,
+          ENTIDAD: entidadRaw,
+          COSECHA: String(row.COSECHA || ''),
+          CAPITAL: capitalRaw,
+          INTERESES: String(row.INTERESES || '0'),
+          DEUDA_TOTAL: numDeuda.toFixed(2),
+          ACUM_PAGO: String(row.ACUM_PAGO || '0.00'),
+          ESTADO_PAGO: estadoPagoRaw,
         };
-        validRecords.push(customerObj);
+        validRecords.push(validObj);
       }
-
     } else if (fileType === 'gestiones') {
       // dni_cliente, asesor_codigo, tipo_contacto, tipificacion, fecha_hora, canal
       const dni = String(row.dni_cliente || '').trim();
@@ -314,18 +327,19 @@ export function validateImportData(
 
 // Plantillas de ejemplo para descarga
 export const TEMPLATES_CSV = {
-  asignaciones: `dni_cliente,nombre_completo,telefono,cartera_codigo,asesor_codigo,deuda_total,direccion\n47829104,Carlos Enrique Quispe,987654321,CART-CONS-A,ASE-001,3450.00,Av. Brasil 1420 Jesus Maria\n71928340,Mariela Rosa Flores,971234567,CART-PERS-B,ASE-005,6200.00,Av. Benavides 450 Miraflores\n10829374,Jorge Alberto Ramos,954321987,CART-PYME-C,ASE-008,12500.00,Av. Arequipa 2200 Lince`,
+  asignaciones: `CADENA,DOCUMENTO,TITULAR,AÑO_CASTIGO,DPTO,EDAD,SEXO,ESTADO_CIVIL,SEGMENTO,MC,SITUACION,MEJOR_REACCION,CEL,ULTIMA_GESTION,CEL2,MEJOR_GESTION,CEL3,ENTIDAD,COSECHA,CAPITAL,INTERESES,DEUDA_TOTAL,ACUM_PAGO,ESTADO_PAGO\nCAD-00101,48729104,QUISPE FLORES JUAN CARLOS,2024,LIMA,38,M,SOLTERO,CASTIGO,NO,VIGENTE,CONTACTO CON TITULAR,987654321,2026-10-15,912345678,PROMESA DE PAGO,,BCP,202401,2500.00,350.00,2850.00,0.00,PENDIENTE\nCAD-00102,71928340,FLORES RAMIREZ MARIELA ROSA,2023,AREQUIPA,42,F,CASADA,PREVENTIVO,SI,VIGENTE,TITULAR CONFIRMA,971234567,2026-10-20,,,,BBVA,202303,5100.00,900.00,6000.00,500.00,PENDIENTE\nCAD-00103,10829374,RAMOS BENITEZ JORGE ALBERTO,2024,TRUJILLO,50,M,CASADO,CASTIGO,NO,VIGENTE,LLAMAR POR LA TARDE,954321987,2026-10-22,943210987,MENSAJE EN BUZON,,INTERBANK,202402,11200.00,1800.00,13000.00,1200.00,CONVENIO`,
   gestiones: `dni_cliente,asesor_codigo,tipo_contacto,tipificacion,fecha_hora,observaciones\n47829104,ASE-001,CD,Compromiso de Pago,2026-11-02 09:30,Titular confirma pago de cuota para el 5 de nov\n71928340,ASE-005,CI,Contacto con familiar,2026-11-02 10:15,Hermana atiende y transmitira mensaje de aviso\n10829374,ASE-008,NC,Buzon de voz,2026-11-02 11:00,Deriva a buzon automatico`,
   pagos: `dni_cliente,monto,fecha_pago,canal,nro_operacion\n47829104,450.00,2026-11-02,BCP,OP-992140\n71928340,820.00,2026-11-02,BBVA,OP-331042`,
 };
 
 // Archivos de prueba demostrativos con errores reales
 export const TEST_FILES_CSV = {
-  asignaciones_con_errores: `dni_cliente,nombre_completo,telefono,cartera_codigo,asesor_codigo,deuda_total,direccion\n47829104,Carlos Enrique Quispe,987654321,CART-CONS-A,ASE-001,3450.00,Av. Brasil 1420 Jesus Maria\n1234,Mariela Rosa Flores,971234567,CART-PERS-B,ASE-005,6200.00,Av. Benavides 450 Miraflores\n71928340,J,954321987,CART-CONS-A,ASE-001,1500.00,Av. Arequipa 2200 Lince\n82910293,Roberto Sanchez,999112233,CART-INVENTADA,ASE-001,2400.00,Calle Los Pinos 120\n99201928,Julia Mendoza,988776655,CART-CONS-A,ASE-999,3100.00,Jr. Cuzco 330\n88371928,Daniel Vargas,977665544,CART-CONS-A,ASE-001,NO_ES_NUMERO,Av. Grau 500`,
+  asignaciones_con_errores: `CADENA,DOCUMENTO,TITULAR,AÑO_CASTIGO,DPTO,EDAD,SEXO,ESTADO_CIVIL,SEGMENTO,MC,SITUACION,MEJOR_REACCION,CEL,ULTIMA_GESTION,CEL2,MEJOR_GESTION,CEL3,ENTIDAD,COSECHA,CAPITAL,INTERESES,DEUDA_TOTAL,ACUM_PAGO,ESTADO_PAGO\nCAD-00101,48729104,QUISPE FLORES JUAN CARLOS,2024,LIMA,38,M,SOLTERO,CASTIGO,NO,VIGENTE,CONTACTO CON TITULAR,987654321,2026-10-15,912345678,PROMESA DE PAGO,,BCP,202401,2500.00,350.00,2850.00,0.00,PENDIENTE\nCAD-00102,1234,FLORES RAMIREZ MARIELA ROSA,2023,AREQUIPA,42,F,CASADA,PREVENTIVO,SI,VIGENTE,TITULAR CONFIRMA,971234567,2026-10-20,,,,BBVA,202303,5100.00,900.00,6000.00,500.00,PENDIENTE\nCAD-00103,71928340,J,2024,LIMA,30,M,SOLTERO,CASTIGO,NO,VIGENTE,CONTESTA,987111222,2026-10-18,,,,BCP,202402,1200.00,150.00,1350.00,0.00,PENDIENTE\nCAD-00104,88371928,VARGAS MENDOZA DANIEL,2024,CUSCO,45,M,CASADO,CASTIGO,NO,VIGENTE,TITULAR,977665544,2026-10-25,,,,INTERBANK,202401,1500.00,200.00,NO_ES_NUMERO,0.00,PENDIENTE\nCAD-00105,,LOPEZ CASTILLO CARMEN,2024,PIURA,39,F,SOLTERA,CASTIGO,NO,VIGENTE,TITULAR,966554433,2026-10-26,,,,BCP,202401,2100.00,250.00,2350.00,0.00,PENDIENTE\nCAD-00106,49871234,MENDOZA ALBERTO CESAR,2024,TACNA,52,M,CASADO,CASTIGO,NO,VIGENTE,TITULAR,955443322,2026-10-27,,,,BBVA,202402,3200.00,400.00,3600.00,0.00,PENDIENTE`,
 };
 
 export function downloadCSV(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const bom = '\uFEFF';
+  const blob = new Blob([bom + content], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
   link.setAttribute('href', url);

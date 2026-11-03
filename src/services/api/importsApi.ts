@@ -48,7 +48,7 @@ export const importsApi = {
   /**
    * Importa lote de asignaciones
    */
-  async importAssignments(params: { file?: File; content?: string; period: string; fileName?: string }): Promise<ApiResponse<ImportBatchResponse>> {
+  async importAssignments(params: { file?: File; content?: string; period: string; portfolio?: string; fileName?: string }): Promise<ApiResponse<ImportBatchResponse>> {
     let body: any;
     let headers: Record<string, string> = {};
 
@@ -56,12 +56,14 @@ export const importsApi = {
       const formData = new FormData();
       formData.append('file', params.file);
       formData.append('period', params.period);
+      if (params.portfolio) formData.append('portfolio', params.portfolio);
       body = formData;
     } else {
       headers['Content-Type'] = 'application/json';
       body = JSON.stringify({
         content: params.content,
         period: params.period,
+        portfolio: params.portfolio,
         file_name: params.fileName,
       });
     }

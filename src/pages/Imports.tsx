@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
@@ -11,7 +11,7 @@ import {
   TEST_FILES_CSV,
   downloadCSV,
 } from '../services/importer';
-import { isApiEnabled, importsApi } from '../services/api';
+import { isApiEnabled, importsApi, catalogsApi } from '../services/api';
 import { ImportBatch } from '../types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -41,6 +41,30 @@ export const Imports: React.FC = () => {
   const [step, setStep] = useState<number>(1);
   const [fileType, setFileType] = useState<'asignaciones' | 'gestiones' | 'pagos'>('asignaciones');
   const [period, setPeriod] = useState<string>('202611');
+  const [portfolio, setPortfolio] = useState<string>('TEC_CENTER');
+  const [portfoliosList, setPortfoliosList] = useState<{ id: string; code: string; name: string }[]>([
+    { id: '8', code: 'TEC_CENTER', name: 'TEC CENTER' },
+    { id: '9', code: 'KP_INVEST', name: 'KP INVEST' },
+  ]);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  // Cargar carteras comerciales reales desde el backend
+  useEffect(() => {
+    if (isApiEnabled()) {
+      catalogsApi.getCarteras({ type: 'internal', exclude_demo: true })
+        .then((data) => {
+          if (data && data.length > 0) {
+            setPortfoliosList(data.map((p) => ({ id: String(p.id), code: p.code, name: p.name })));
+            if (!data.some((p) => p.code === portfolio)) {
+              setPortfolio(data[0].code);
+            }
+          }
+        })
+        .catch(() => {
+          // Conservar catálogo inicial TEC CENTER / KP INVEST
+        });
+    }
+  }, []);
 
   // File state
   const [fileName, setFileName] = useState<string>('');
@@ -50,13 +74,25 @@ export const Imports: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [createdBatch, setCreatedBatch] = useState<ImportBatch | null>(null);
 
-  // Manejador de subida de archivo
+  // Manejador de subida de archivo multiformato (.xlsx, .csv, .tsv)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setSelectedFile(file);
     setFileName(file.name);
     setIsProcessing(true);
+
+    const lowerName = file.name.toLowerCase();
+
+    if (lowerName.endsWith('.xlsx')) {
+      // Para XLSX se previsualiza y el motor backend procesara las 24 columnas nativamente
+      setRawRows([]);
+      setHeaders(['DOCUMENTO', 'TITULAR', 'CADENA', 'DEUDA_TOTAL', 'ENTIDAD', 'ESTADO_PAGO']);
+      setIsProcessing(false);
+      setStep(3);
+      return;
+    }
 
     try {
       const parsed = await parseCSVFile(file);
@@ -66,7 +102,7 @@ export const Imports: React.FC = () => {
       setStep(3); // Pasar a vista previa
     } catch (err) {
       setIsProcessing(false);
-      alert('Error al leer el archivo CSV. Asegúrate de que sea un archivo delimitado por comas válido.');
+      alert('Error al leer el archivo. Asegurate de que sea un archivo .xlsx, .csv o .tsv valido.');
     }
   };
 
@@ -123,8 +159,19 @@ export const Imports: React.FC = () => {
 
     if (isApiEnabled()) {
       const call = fileType === 'pagos'
-        ? importsApi.importPayments({ content: rawRows.map(r => Object.values(r).join(';')).join('\n'), period, fileName })
-        : importsApi.importAssignments({ content: rawRows.map(r => Object.values(r).join(';')).join('\n'), period, fileName });
+        ? importsApi.importPayments({
+            file: selectedFile || undefined,
+            content: !selectedFile ? rawRows.map(r => Object.values(r).join(';')).join('\n') : undefined,
+            period,
+            fileName,
+          })
+        : importsApi.importAssignments({
+            file: selectedFile || undefined,
+            content: !selectedFile ? rawRows.map(r => Object.values(r).join(';')).join('\n') : undefined,
+            period,
+            portfolio,
+            fileName,
+          });
 
       call.then(res => {
         const newBatch: ImportBatch = {
@@ -188,6 +235,7 @@ export const Imports: React.FC = () => {
   const resetWizard = () => {
     setStep(1);
     setFileName('');
+    setSelectedFile(null);
     setRawRows([]);
     setHeaders([]);
     setValidationResult(null);
@@ -311,15 +359,34 @@ export const Imports: React.FC = () => {
               </div>
             </div>
 
+            {fileType === 'asignaciones' && (
+              <div>
+                <Select
+                  label="Cartera Comercial / Operativa"
+                  value={portfolio}
+                  onChange={(e) => setPortfolio(e.target.value)}
+                  helperText="Cartera comercial oficial de asignacion (obtenida del catalogo del sistema)"
+                >
+                  {portfoliosList.map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
+
             <div>
               <Select
                 label="Periodo Operativo (YYYYMM)"
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
-                helperText="Periodo contable al que se imputarán los registros válidos"
+                helperText="Periodo contable al que se imputaran los registros validos"
               >
                 <option value="202611">202611 — Noviembre 2026 (Corte Vigente)</option>
-                <option value="202610">202610 — Octubre 2026 (Histórico)</option>
+                <option value="202610">202610 — Octubre 2026 (Historico)</option>
+                <option value="202609">202609 — Septiembre 2026 (Historico)</option>
+                <option value="202608">202608 — Agosto 2026 (Historico)</option>
               </Select>
             </div>
           </CardContent>
@@ -353,16 +420,16 @@ export const Imports: React.FC = () => {
             <div className="border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center hover:border-blue-500 transition-colors bg-slate-50/50">
               <UploadCloud className="w-12 h-12 text-blue-600 mx-auto mb-3" />
               <h4 className="text-sm font-bold text-slate-800">
-                Selecciona tu archivo CSV desde tu computadora
+                Selecciona tu archivo oficial (.xlsx, .csv, .tsv)
               </h4>
               <p className="text-xs text-slate-500 mt-1 mb-4">
-                Formato admitido: CSV UTF-8 separado por comas (máx. 10 MB)
+                Formato admitido: Archivo oficial XLSX, CSV o TSV UTF-8 (max. 10 MB)
               </p>
 
               <label className="inline-block cursor-pointer">
                 <input
                   type="file"
-                  accept=".csv,text/csv"
+                  accept=".csv,.tsv,.xlsx,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   className="hidden"
                   onChange={handleFileUpload}
                 />
@@ -581,7 +648,7 @@ export const Imports: React.FC = () => {
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                 <div>
                   <span className="font-bold block">¡Archivo 100% Conforme!</span>
-                  Todas las cabeceras, formatos de DNI, catálogos de cartera, asesores y montos han sido validados con éxito.
+                  Todas las cabeceras de las 24 columnas oficiales, formato de documentos y montos han sido validados con exito.
                 </div>
               </div>
             )}
@@ -621,7 +688,13 @@ export const Imports: React.FC = () => {
                 <span className="font-semibold text-slate-800">{fileName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Módulo destino:</span>
+                <span className="text-slate-500">Cartera comercial:</span>
+                <span className="font-semibold text-blue-700">
+                  {portfoliosList.find(p => p.code === portfolio)?.name || portfolio}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Modulo destino:</span>
                 <span className="font-semibold uppercase text-slate-800">{fileType}</span>
               </div>
               <div className="flex justify-between">

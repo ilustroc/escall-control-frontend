@@ -3,12 +3,12 @@ import { parseCSVText, validateImportData, TEST_FILES_CSV } from '../importer';
 
 describe('Motor de Importación y Validación CSV', () => {
   it('parsea texto CSV y extrae cabeceras correctamente', () => {
-    const csv = 'dni_cliente,nombre_completo,telefono\n12345678,Juan Perez,999888777';
+    const csv = 'DOCUMENTO,TITULAR,CEL\n12345678,Juan Perez,999888777';
     const parsed = parseCSVText(csv);
 
-    expect(parsed.headers).toEqual(['dni_cliente', 'nombre_completo', 'telefono']);
+    expect(parsed.headers).toEqual(['DOCUMENTO', 'TITULAR', 'CEL']);
     expect(parsed.data.length).toBe(1);
-    expect(parsed.data[0].dni_cliente).toBe('12345678');
+    expect(parsed.data[0].DOCUMENTO).toBe('12345678');
   });
 
   it('detecta y reporta errores por fila y columna en asignaciones', () => {
@@ -20,12 +20,12 @@ describe('Motor de Importación y Validación CSV', () => {
     // Debe haber al menos filas observadas detectadas
     expect(result.observedRowsCount).toBeGreaterThan(0);
 
-    // Comprobar que detecta el DNI corto (Fila 3, DNI "1234")
-    const dniIssue = result.issues.find(i => i.column === 'dni_cliente');
+    // Comprobar que detecta el DOCUMENTO corto (Fila 3, DNI "1234")
+    const dniIssue = result.issues.find(i => i.column === 'DOCUMENTO');
     expect(dniIssue).toBeDefined();
 
     // Comprobar que detecta monto no numérico
-    const amountIssue = result.issues.find(i => i.column === 'deuda_total');
+    const amountIssue = result.issues.find(i => i.column === 'DEUDA_TOTAL');
     expect(amountIssue).toBeDefined();
   });
 });
