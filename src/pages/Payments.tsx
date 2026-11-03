@@ -129,7 +129,7 @@ export const Payments: React.FC = () => {
             Pagos
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            RecaudaciÃ³n bancaria y conciliaciÃ³n de abonos
+            Recaudación bancaria y conciliación de abonos
           </p>
         </div>
 
@@ -201,7 +201,7 @@ export const Payments: React.FC = () => {
             <div>
               <CardTitle>Transacciones Registradas ({filteredPayments.length})</CardTitle>
               <CardDescription>
-                AuditorÃ­a de nÃºmero de operaciÃ³n bancaria y conciliaciÃ³n
+                Auditoría de número de operación bancaria y conciliación
               </CardDescription>
             </div>
 
@@ -216,13 +216,13 @@ export const Payments: React.FC = () => {
                   <option value="BCP">BCP</option>
                   <option value="BBVA">BBVA</option>
                   <option value="Interbank">Interbank</option>
-                  <option value="Banco de la NaciÃ³n">Banco de la NaciÃ³n</option>
+                  <option value="Banco de la Nación">Banco de la Nación</option>
                 </Select>
               </div>
 
               <div className="w-full sm:w-64">
                 <Input
-                  placeholder="Buscar por cliente, DNI u operaciÃ³n..."
+                  placeholder="Buscar por cliente, DNI u operación..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   leftIcon={<Search className="w-4 h-4" />}
@@ -236,7 +236,7 @@ export const Payments: React.FC = () => {
           {filteredPayments.length === 0 ? (
             <EmptyState
               title="No se encontraron pagos"
-              description="No hay abonos bancarios que coincidan con los filtros y tÃ©rmino de bÃºsqueda."
+              description="No hay abonos bancarios que coincidan con los filtros y término de búsqueda."
               actionLabel="Limpiar Filtros"
               onAction={() => {
                 setSearchTerm('');
@@ -252,10 +252,10 @@ export const Payments: React.FC = () => {
                     <th className="py-3 px-4">Fecha de Pago</th>
                     <th className="py-3 px-4">Cliente / DNI</th>
                     <th className="py-3 px-4">Canal Bancario</th>
-                    <th className="py-3 px-4 font-mono">NÂ° OperaciÃ³n</th>
+                    <th className="py-3 px-4 font-mono">N° Operación</th>
                     <th className="py-3 px-4 text-right">Monto (PEN)</th>
-                    <th className="py-3 px-4 text-center">AsociaciÃ³n PDP</th>
-                    <th className="py-3 px-4 text-center">Estado ConciliaciÃ³n</th>
+                    <th className="py-3 px-4 text-center">Asociación PDP</th>
+                    <th className="py-3 px-4 text-center">Estado Conciliación</th>
                     <th className="py-3 px-4 text-center">Ficha</th>
                   </tr>
                 </thead>
@@ -294,7 +294,7 @@ export const Payments: React.FC = () => {
                         {pay.reconciled ? (
                           <Badge variant="success" size="sm">Conciliado</Badge>
                         ) : (
-                          <Badge variant="warning" size="sm">Pendiente AuditorÃ­a</Badge>
+                          <Badge variant="warning" size="sm">Pendiente Auditoría</Badge>
                         )}
                       </td>
                       <td className="py-3 px-4 text-center">

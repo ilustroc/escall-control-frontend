@@ -99,7 +99,7 @@ export const Advisors: React.FC = () => {
         return true;
       });
 
-      // Clientes gestionados Ãºnicos
+      // Clientes gestionados únicos
       const managedIds = new Set(advInts.map(i => i.customerId));
       const managedCustomers = managedIds.size;
       const unmanagedCustomers = Math.max(0, advCusts.length - managedCustomers);
@@ -185,7 +185,7 @@ export const Advisors: React.FC = () => {
       setSortAsc(!sortAsc);
     } else {
       setSortField(field);
-      setSortAsc(false); // Default descendente para mÃ©tricas numÃ©ricas
+      setSortAsc(false); // Default descendente para métricas numéricas
     }
   };
 
@@ -230,13 +230,13 @@ export const Advisors: React.FC = () => {
             <div>
               <CardTitle>Equipo de Asesores de Cobranza ({sortedRows.length})</CardTitle>
               <CardDescription>
-                Haz clic en cualquier asesor para inspeccionar su cartera y evoluciÃ³n
+                Haz clic en cualquier asesor para inspeccionar su cartera y evolución
               </CardDescription>
             </div>
 
             <div className="w-full sm:w-72">
               <Input
-                placeholder="Buscar por nombre o cÃ³digo ASE-..."
+                placeholder="Buscar por nombre o código ASE-..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 leftIcon={<Search className="w-4 h-4" />}
@@ -252,7 +252,7 @@ export const Advisors: React.FC = () => {
                 <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
                   <th className="py-3 px-4 cursor-pointer" onClick={() => toggleSort('advisor')}>
                     <div className="flex items-center gap-1">
-                      <span>Asesor / CÃ³digo</span>
+                      <span>Asesor / Código</span>
                       <ArrowUpDown className="w-3 h-3 text-slate-400" />
                     </div>
                   </th>
@@ -271,7 +271,7 @@ export const Advisors: React.FC = () => {
                   </th>
                   <th className="py-3 px-4 text-right cursor-pointer" onClick={() => toggleSort('unmanagedCustomers')}>
                     <div className="flex items-center justify-end gap-1">
-                      <span>Sin GestiÃ³n</span>
+                      <span>Sin Gestión</span>
                       <ArrowUpDown className="w-3 h-3 text-slate-400" />
                     </div>
                   </th>
@@ -316,7 +316,7 @@ export const Advisors: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <span className="text-slate-600 block text-[11px] truncate max-w-[140px]">
-                        {row.advisor.portfolioName.split('â€”')[0]}
+                        {row.advisor.portfolioName.split('—')[0]}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right font-medium text-slate-800">{row.assignedCustomers}</td>
@@ -373,7 +373,7 @@ export const Advisors: React.FC = () => {
           isOpen={true}
           onClose={() => setSelectedAdvisor(null)}
           title={`Ficha Operativa: ${selectedAdvisor.advisor.name}`}
-          description={`CÃ³digo: ${selectedAdvisor.advisor.code} Â· ${selectedAdvisor.advisor.portfolioName}`}
+          description={`Código: ${selectedAdvisor.advisor.code} · ${selectedAdvisor.advisor.portfolioName}`}
           maxWidth="2xl"
           footer={
             <Button variant="outline" size="sm" onClick={() => setSelectedAdvisor(null)}>

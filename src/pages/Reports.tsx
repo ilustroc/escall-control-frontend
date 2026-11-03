@@ -35,7 +35,7 @@ export const Reports: React.FC = () => {
   const portfolios = storage.getPortfolios();
   const parameters = storage.getParameters();
 
-  // MÃ©tricas calculadas para el resumen ejecutivo
+  // Métricas calculadas para el resumen ejecutivo
   const metrics = useMemo(() => {
     return calculateMetrics(customers, interactions, promises, payments, filters);
   }, [customers, interactions, promises, payments, filters]);
@@ -102,10 +102,10 @@ export const Reports: React.FC = () => {
       const timestamp = new Date().toISOString().slice(0, 10);
 
       if (reportType === 'resumen') {
-        csv = 'INDICADOR,VALOR,CRITERIO_FÃ“RMULA\n';
-        csv += `"Clientes Asignados",${metrics.totalAssignedCustomers},"Clientes Ãºnicos asignados en periodo"\n`;
-        csv += `"Clientes Gestionados",${metrics.managedCustomers},"Clientes con al menos 1 gestiÃ³n"\n`;
-        csv += `"Clientes Sin GestiÃ³n",${metrics.unmanagedCustomers},"Asignados - Gestionados"\n`;
+        csv = 'INDICADOR,VALOR,CRITERIO_FÓRMULA\n';
+        csv += `"Clientes Asignados",${metrics.totalAssignedCustomers},"Clientes únicos asignados en periodo"\n`;
+        csv += `"Clientes Gestionados",${metrics.managedCustomers},"Clientes con al menos 1 gestión"\n`;
+        csv += `"Clientes Sin Gestión",${metrics.unmanagedCustomers},"Asignados - Gestionados"\n`;
         csv += `"Cobertura de Cartera","${metrics.coveragePercent}%","(Gestionados / Asignados) * 100"\n`;
         csv += `"Intensidad Operativa",${metrics.intensity},"Gestiones / Clientes Gestionados"\n`;
         csv += `"Contactabilidad Total","${metrics.contactabilityPercent}%","((CD + CI) / Total) * 100"\n`;
@@ -115,7 +115,7 @@ export const Reports: React.FC = () => {
         csv += `"Promesas de Pago (PDP)",${metrics.pdpCount},"Monto: S/ ${metrics.pdpTotalAmount}"\n`;
         csv += `"Tasa de Cumplimiento PDP","${metrics.pdpComplianceRate}%","PDPs Cumplidas / Exigibles"\n`;
         csv += `"Monto Recaudado en Soles","S/ ${metrics.totalPaidAmount.toFixed(2)}","Abonos registrados en periodo"\n`;
-        csv += `"Corte de InformaciÃ³n","${parameters.dataCutoffLabel}","Validado"\n`;
+        csv += `"Corte de Información","${parameters.dataCutoffLabel}","Validado"\n`;
       } else if (reportType === 'gestiones') {
         csv = 'ID,DNI,CLIENTE,ASESOR,CARTERA,FECHA_HORA,TIPO_CONTACTO,TIPIFICACION,CANAL,DURACION_SEG\n';
         filteredData.forEach((i: any) => {
@@ -158,7 +158,7 @@ export const Reports: React.FC = () => {
             Reportes
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            GeneraciÃ³n y exportaciÃ³n de indicadores y bitÃ¡coras operativas
+            Generación y exportación de indicadores y bitácoras operativas
           </p>
         </div>
 
@@ -198,8 +198,8 @@ export const Reports: React.FC = () => {
         {[
           { id: 'resumen', label: 'Resumen Ejecutivo', desc: 'KPIs agregados consolidados' },
           { id: 'gestiones', label: 'Gestiones de Cobranza', desc: 'Detalle de llamadas y contactos' },
-          { id: 'promesas', label: 'Promesas de Pago', desc: 'Compromisos y recaudaciÃ³n' },
-          { id: 'pagos', label: 'Pagos y ConciliaciÃ³n', desc: 'Abonos bancarios' },
+          { id: 'promesas', label: 'Promesas de Pago', desc: 'Compromisos y recaudación' },
+          { id: 'pagos', label: 'Pagos y Conciliación', desc: 'Abonos bancarios' },
           { id: 'productividad', label: 'Productividad Asesores', desc: 'Metas y cobertura individual' },
         ].map(item => (
           <button
@@ -228,10 +228,10 @@ export const Reports: React.FC = () => {
           <div>
             <CardTitle>Vista Previa del Reporte Seleccionado</CardTitle>
             <CardDescription>
-              Filtro activo: Periodo {filters.period} Â· {parameters.dataCutoffLabel}
+              Filtro activo: Periodo {filters.period} · {parameters.dataCutoffLabel}
             </CardDescription>
           </div>
-          <Badge variant="neutral">PrevisualizaciÃ³n Interactiva</Badge>
+          <Badge variant="neutral">Previsualización Interactiva</Badge>
         </CardHeader>
         <CardContent className="p-0">
           {reportType === 'resumen' && (
@@ -260,7 +260,7 @@ export const Reports: React.FC = () => {
                     <tr>
                       <th className="py-2.5 px-4">Indicador Clave</th>
                       <th className="py-2.5 px-4 text-right">Resultado</th>
-                      <th className="py-2.5 px-4">FÃ³rmula / Base de CÃ¡lculo</th>
+                      <th className="py-2.5 px-4">Fórmula / Base de Cálculo</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -277,7 +277,7 @@ export const Reports: React.FC = () => {
                     <tr>
                       <td className="py-2.5 px-4 font-semibold text-slate-800">Tasa de Contactabilidad (CD+CI)</td>
                       <td className="py-2.5 px-4 text-right font-mono font-bold text-blue-600">{formatPercent(metrics.contactabilityPercent)}</td>
-                      <td className="py-2.5 px-4 text-slate-500">((CD + CI) / Total) Ã— 100</td>
+                      <td className="py-2.5 px-4 text-slate-500">((CD + CI) / Total) × 100</td>
                     </tr>
                     <tr>
                       <td className="py-2.5 px-4 font-semibold text-slate-800">Promesas de Pago (PDP)</td>
@@ -302,8 +302,8 @@ export const Reports: React.FC = () => {
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold uppercase text-[11px]">
                     <th className="py-2.5 px-4">#</th>
                     <th className="py-2.5 px-4">Campo Principal</th>
-                    <th className="py-2.5 px-4">Cartera / AsignaciÃ³n</th>
-                    <th className="py-2.5 px-4 text-right">MÃ©trica</th>
+                    <th className="py-2.5 px-4">Cartera / Asignación</th>
+                    <th className="py-2.5 px-4 text-right">Métrica</th>
                     <th className="py-2.5 px-4 text-center">Estado</th>
                   </tr>
                 </thead>
@@ -318,7 +318,7 @@ export const Reports: React.FC = () => {
                         {item.portfolioName || item.channel || item.period}
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono font-bold">
-                        {item.amount ? formatPEN(item.amount) : item.durationSeconds ? `${item.durationSeconds}s` : 'â€”'}
+                        {item.amount ? formatPEN(item.amount) : item.durationSeconds ? `${item.durationSeconds}s` : '—'}
                       </td>
                       <td className="py-2.5 px-4 text-center">
                         <Badge variant="neutral" size="sm">
@@ -332,7 +332,7 @@ export const Reports: React.FC = () => {
 
               {filteredData.length > 10 && (
                 <div className="p-3 text-center text-xs text-slate-400 italic bg-slate-50 border-t border-slate-100">
-                  Mostrando primeras 10 filas de {filteredData.length} en vista previa. El CSV completo contendrÃ¡ todas las filas filtradas.
+                  Mostrando primeras 10 filas de {filteredData.length} en vista previa. El CSV completo contendrá todas las filas filtradas.
                 </div>
               )}
             </div>

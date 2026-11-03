@@ -119,7 +119,7 @@ export const UsersAdmin: React.FC = () => {
         lastLogin: 'Nunca',
       };
       storage.saveUser(newUser);
-      setFeedback(`Usuario "${newUser.name}" creado con Ã©xito.`);
+      setFeedback(`Usuario "${newUser.name}" creado con éxito.`);
     }
 
     setUsers(storage.getUsers());
@@ -154,7 +154,7 @@ export const UsersAdmin: React.FC = () => {
             <Badge variant="default">Administrador</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            GestiÃ³n de cuentas, roles y estados de acceso
+            Gestión de cuentas, roles y estados de acceso
           </p>
         </div>
 
@@ -180,7 +180,7 @@ export const UsersAdmin: React.FC = () => {
         <CardHeader>
           <CardTitle>Cuentas Registradas en el Sistema ({users.length})</CardTitle>
           <CardDescription>
-            Los cambios de rol y estado surten efecto de manera inmediata en la sesiÃ³n del usuario
+            Los cambios de rol y estado surten efecto de manera inmediata en la sesión del usuario
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -192,7 +192,7 @@ export const UsersAdmin: React.FC = () => {
                   <th className="py-3 px-4">Correo Corporativo</th>
                   <th className="py-3 px-4 text-center">Rol Asignado</th>
                   <th className="py-3 px-4 text-center">Estado</th>
-                  <th className="py-3 px-4">Ãšltimo Acceso</th>
+                  <th className="py-3 px-4">Último Acceso</th>
                   <th className="py-3 px-4 text-center">Acciones</th>
                 </tr>
               </thead>
@@ -218,7 +218,7 @@ export const UsersAdmin: React.FC = () => {
                       )}
                     </td>
                     <td className="py-3 px-4 text-slate-500 font-mono">
-                      {u.lastLogin || 'â€”'}
+                      {u.lastLogin || '—'}
                     </td>
                     <td className="py-3 px-4 text-center">
                       <div className="flex items-center justify-center gap-2">
@@ -256,7 +256,7 @@ export const UsersAdmin: React.FC = () => {
           isOpen={true}
           onClose={() => setIsModalOpen(false)}
           title={editingUser ? `Editar Usuario: ${editingUser.name}` : 'Crear Nuevo Usuario'}
-          description="Define los datos de acceso y el perfil operativo segÃºn la matriz de autorizaciÃ³n."
+          description="Define los datos de acceso y el perfil operativo según la matriz de autorización."
           maxWidth="md"
         >
           <form onSubmit={handleSave} className="space-y-4">
@@ -271,7 +271,7 @@ export const UsersAdmin: React.FC = () => {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="ej. Laura SÃ¡nchez Quispe"
+              placeholder="ej. Laura Sánchez Quispe"
             />
 
             <Input
@@ -288,10 +288,10 @@ export const UsersAdmin: React.FC = () => {
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
             >
-              <option value="supervisor">Supervisor â€” Monitoreo, rendimientos, PDP y alertas</option>
-              <option value="analista">Analista â€” Asistente de importaciÃ³n, homologaciÃ³n e historial</option>
-              <option value="asesor">Asesor â€” GestiÃ³n de cartera individual, promesas y alertas</option>
-              <option value="administrador">Administrador â€” ConfiguraciÃ³n de usuarios y parÃ¡metros</option>
+              <option value="supervisor">Supervisor — Monitoreo, rendimientos, PDP y alertas</option>
+              <option value="analista">Analista — Asistente de importación, homologación e historial</option>
+              <option value="asesor">Asesor — Gestión de cartera individual, promesas y alertas</option>
+              <option value="administrador">Administrador — Configuración de usuarios y parámetros</option>
             </Select>
 
             {role === 'asesor' && (
@@ -302,7 +302,7 @@ export const UsersAdmin: React.FC = () => {
               >
                 {allAdvisors.map(adv => (
                   <option key={adv.id} value={adv.id}>
-                    {adv.name} ({adv.code} Â· {adv.portfolioName})
+                    {adv.name} ({adv.code} · {adv.portfolioName})
                   </option>
                 ))}
               </Select>

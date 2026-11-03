@@ -79,7 +79,7 @@ export const Promises: React.FC = () => {
       return apiPromises;
     }
     return promises.filter(p => {
-      // Regla de aislamiento para Asesor: Ãºnicamente promesas asociadas a sus gestiones
+      // Regla de aislamiento para Asesor: únicamente promesas asociadas a sus gestiones
       if (isAsesor) {
         const myAdvisorId = currentUser?.advisorId || 'adv-01';
         if (p.advisorId !== myAdvisorId) return false;
@@ -92,7 +92,7 @@ export const Promises: React.FC = () => {
       if (filters.period !== 'todos' && p.period !== filters.period) return false;
       if (filters.portfolioId !== 'todos' && p.portfolioId !== filters.portfolioId) return false;
 
-      // PestaÃ±a de estado
+      // Pestaña de estado
       if (activeTab !== 'todas' && p.status !== activeTab) return false;
 
       // Buscador
@@ -155,7 +155,7 @@ export const Promises: React.FC = () => {
           <p className="text-xs text-slate-500 mt-1">
             {isAsesor
               ? 'Compromisos de pago y seguimiento de vencimientos'
-              : 'Control de compromisos y conciliaciÃ³n con recaudaciÃ³n'}
+              : 'Control de compromisos y conciliación con recaudación'}
           </p>
         </div>
 
@@ -194,7 +194,7 @@ export const Promises: React.FC = () => {
           </div>
           <div>
             <span className="text-[11px] text-slate-500 font-medium uppercase tracking-wider block">
-              Compromisos PrÃ³ximos a Vencer
+              Compromisos Próximos a Vencer
             </span>
             <span className="text-lg font-bold text-amber-600">
               {counts.vence_hoy} promesas
@@ -305,7 +305,7 @@ export const Promises: React.FC = () => {
 
             <div className="w-full sm:w-72">
               <Input
-                placeholder="Buscar por cliente, DNI o tipificaciÃ³n..."
+                placeholder="Buscar por cliente, DNI o tipificación..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 leftIcon={<Search className="w-4 h-4" />}
@@ -318,7 +318,7 @@ export const Promises: React.FC = () => {
           {filteredPromises.length === 0 ? (
             <EmptyState
               title="No se encontraron promesas de pago"
-              description="No hay compromisos que coincidan con la pestaÃ±a seleccionada o bÃºsqueda."
+              description="No hay compromisos que coincidan con la pestaña seleccionada o búsqueda."
               actionLabel="Ver Todas las Promesas"
               onAction={() => {
                 setActiveTab('todas');
@@ -330,7 +330,7 @@ export const Promises: React.FC = () => {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
-                    <th className="py-3 px-4">Fecha LÃ­mite</th>
+                    <th className="py-3 px-4">Fecha Límite</th>
                     <th className="py-3 px-4">Cliente / DNI</th>
                     <th className="py-3 px-4">{isAsesor ? 'Cartera' : 'Asesor'}</th>
                     <th className="py-3 px-4 text-right">Monto Pactado</th>
@@ -359,11 +359,11 @@ export const Promises: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-slate-700">
                         {isAsesor ? (
-                          <span className="block font-medium">{item.portfolioName.split('â€”')[0]}</span>
+                          <span className="block font-medium">{item.portfolioName.split('—')[0]}</span>
                         ) : (
                           <>
                             <span className="font-medium block">{item.advisorName}</span>
-                            <span className="text-[10px] text-slate-400">{item.portfolioName.split('â€”')[0]}</span>
+                            <span className="text-[10px] text-slate-400">{item.portfolioName.split('—')[0]}</span>
                           </>
                         )}
                       </td>
@@ -382,7 +382,7 @@ export const Promises: React.FC = () => {
                         )}
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-emerald-700 font-semibold">
-                        {item.paidAmount ? formatPEN(item.paidAmount) : 'â€”'}
+                        {item.paidAmount ? formatPEN(item.paidAmount) : '—'}
                       </td>
                       <td className="py-3 px-4 text-slate-500 max-w-xs truncate" title={item.notes}>
                         {item.notes}

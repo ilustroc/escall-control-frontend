@@ -60,7 +60,7 @@ export const Alerts: React.FC = () => {
 
   const myAdvisorId = currentUser?.advisorId || 'adv-01';
 
-  // GeneraciÃ³n dinÃ¡mica de alertas personales para el rol Asesor
+  // Generación dinámica de alertas personales para el rol Asesor
   const asesorAlerts = useMemo<OperationalAlert[]>(() => {
     if (!isAsesor) return [];
 
@@ -86,12 +86,12 @@ export const Alerts: React.FC = () => {
 
     const result: OperationalAlert[] = [];
 
-    // 1. Clientes pendientes de gestiÃ³n
+    // 1. Clientes pendientes de gestión
     if (unmanagedCustomers.length > 0) {
       result.push({
         id: 'alt-asesor-sin-gestion',
-        title: `${unmanagedCustomers.length} Clientes Pendientes de GestiÃ³n en tu Cartera`,
-        description: `Tienes ${unmanagedCustomers.length} clientes asignados sin ningÃºn intento de contacto registrado en el periodo actual. Prioriza su gestiÃ³n telefÃ³nica.`,
+        title: `${unmanagedCustomers.length} Clientes Pendientes de Gestión en tu Cartera`,
+        description: `Tienes ${unmanagedCustomers.length} clientes asignados sin ningún intento de contacto registrado en el periodo actual. Prioriza su gestión telefónica.`,
         category: 'sin_gestion',
         severity: 'critica',
         count: unmanagedCustomers.length,
@@ -104,18 +104,18 @@ export const Alerts: React.FC = () => {
       });
     }
 
-    // 2. Promesas prÃ³ximas a vencer
+    // 2. Promesas próximas a vencer
     if (dueSoonPromises.length > 0) {
       const amountDueSoon = dueSoonPromises.reduce((acc, p) => acc + p.amount, 0);
       result.push({
         id: 'alt-asesor-pdp-vence-hoy',
-        title: `${dueSoonPromises.length} Promesas de Pago PrÃ³ximas a Vencer`,
-        description: `Tienes ${dueSoonPromises.length} compromisos de pago con vencimiento pactado para el dÃ­a de hoy. Verifica la confirmaciÃ³n del abono o realiza llamada de seguimiento.`,
+        title: `${dueSoonPromises.length} Promesas de Pago Próximas a Vencer`,
+        description: `Tienes ${dueSoonPromises.length} compromisos de pago con vencimiento pactado para el día de hoy. Verifica la confirmación del abono o realiza llamada de seguimiento.`,
         category: 'pdp_por_vencer',
         severity: 'advertencia',
         count: dueSoonPromises.length,
         details: `Monto en compromiso: ${formatPEN(amountDueSoon)}`,
-        criteria: 'Fecha pactada igual a la fecha actual y estado pendiente de conciliaciÃ³n.',
+        criteria: 'Fecha pactada igual a la fecha actual y estado pendiente de conciliación.',
         createdAt: '2026-11-02 08:30',
         targetRoute: '/promesas',
         targetParams: { tab: 'vence_hoy' },
@@ -128,8 +128,8 @@ export const Alerts: React.FC = () => {
       const amountOverdue = overduePromises.reduce((acc, p) => acc + p.amount, 0);
       result.push({
         id: 'alt-asesor-pdp-vencida',
-        title: `${overduePromises.length} Promesas Vencidas Sin ConfirmaciÃ³n de Abono`,
-        description: `Tienes ${overduePromises.length} compromisos cuya fecha lÃ­mite venciÃ³ sin registro de pago conciliado. Requiere retomar contacto con el cliente para renegociaciÃ³n.`,
+        title: `${overduePromises.length} Promesas Vencidas Sin Confirmación de Abono`,
+        description: `Tienes ${overduePromises.length} compromisos cuya fecha límite venció sin registro de pago conciliado. Requiere retomar contacto con el cliente para renegociación.`,
         category: 'pdp_vencida',
         severity: 'advertencia',
         count: overduePromises.length,
@@ -145,7 +145,7 @@ export const Alerts: React.FC = () => {
     return result;
   }, [isAsesor, myAdvisorId, filters.period, acknowledgedMap]);
 
-  // Lista efectiva segÃºn rol
+  // Lista efectiva según rol
   const effectiveAlerts = isAsesor ? asesorAlerts : alerts;
 
   const filteredAlerts = effectiveAlerts.filter(a => {
@@ -180,7 +180,7 @@ export const Alerts: React.FC = () => {
   const severityBadge = (sev: AlertSeverity) => {
     switch (sev) {
       case 'critica':
-        return <Badge variant="danger">CrÃ­tica</Badge>;
+        return <Badge variant="danger">Crítica</Badge>;
       case 'advertencia':
         return <Badge variant="warning">Advertencia</Badge>;
       case 'informativa':
@@ -204,7 +204,7 @@ export const Alerts: React.FC = () => {
           <p className="text-xs text-slate-500 mt-1">
             {isAsesor
               ? 'Seguimiento de clientes pendientes y promesas por vencer'
-              : 'DetecciÃ³n de desviaciones operativas y compromisos por vencer'}
+              : 'Detección de desviaciones operativas y compromisos por vencer'}
           </p>
         </div>
 
@@ -231,8 +231,8 @@ export const Alerts: React.FC = () => {
         <Info className="w-4 h-4 text-[#0035C8] shrink-0" />
         <span>
           {isAsesor
-            ? 'Alertas generadas automÃ¡ticamente sobre tu cartera asignada.'
-            : 'Alertas calculadas automÃ¡ticamente sobre el corte operativo actual.'}
+            ? 'Alertas generadas automáticamente sobre tu cartera asignada.'
+            : 'Alertas calculadas automáticamente sobre el corte operativo actual.'}
         </span>
       </div>
 
@@ -243,7 +243,7 @@ export const Alerts: React.FC = () => {
             title="Sin alertas activas"
             description={
               isAsesor
-                ? 'No tienes alertas pendientes en tu cartera para la severidad seleccionada. Â¡Excelente gestiÃ³n!'
+                ? 'No tienes alertas pendientes en tu cartera para la severidad seleccionada. ¡Excelente gestión!'
                 : 'No se detectaron desviaciones para la severidad seleccionada.'
             }
             actionLabel="Ver Todas las Alertas"
@@ -284,7 +284,7 @@ export const Alerts: React.FC = () => {
                     {/* Explanatory details box */}
                     <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <span className="font-semibold text-slate-700">Criterio de activaciÃ³n:</span>{' '}
+                        <span className="font-semibold text-slate-700">Criterio de activación:</span>{' '}
                         <span>{alert.criteria}</span>
                       </div>
                       <div className="text-slate-400 whitespace-nowrap">
@@ -314,7 +314,7 @@ export const Alerts: React.FC = () => {
                         className="text-[11px] text-slate-500 hover:text-slate-800 underline font-medium flex items-center gap-1"
                       >
                         <Check className="w-3 h-3" />
-                        <span>Marcar como leÃ­da</span>
+                        <span>Marcar como leída</span>
                       </button>
                     ) : (
                       <span className="text-[11px] text-emerald-600 font-medium flex items-center gap-1">

@@ -66,11 +66,11 @@ export const Imports: React.FC = () => {
       setStep(3); // Pasar a vista previa
     } catch (err) {
       setIsProcessing(false);
-      alert('Error al leer el archivo CSV. AsegÃºrate de que sea un archivo delimitado por comas vÃ¡lido.');
+      alert('Error al leer el archivo CSV. Asegúrate de que sea un archivo delimitado por comas válido.');
     }
   };
 
-  // Carga rÃ¡pida de archivos de prueba demostrativos
+  // Carga rápida de archivos de prueba demostrativos
   const handleLoadDemoFile = (type: 'valido' | 'con_errores') => {
     setIsProcessing(true);
     let csvContent = '';
@@ -95,7 +95,7 @@ export const Imports: React.FC = () => {
     }, 300);
   };
 
-  // Ejecutar validaciÃ³n (Paso 3 -> 4)
+  // Ejecutar validación (Paso 3 -> 4)
   const handleValidate = () => {
     setIsProcessing(true);
     setTimeout(() => {
@@ -106,7 +106,7 @@ export const Imports: React.FC = () => {
     }, 400);
   };
 
-  // Descargar bitÃ¡cora de observaciones CSV
+  // Descargar bitácora de observaciones CSV
   const handleDownloadObservations = () => {
     if (!validationResult || validationResult.issues.length === 0) return;
     let csv = 'fila,columna,valor_recibido,severidad,motivo_observacion\n';
@@ -153,7 +153,7 @@ export const Imports: React.FC = () => {
     }
 
     setTimeout(() => {
-      // Persistir registros vÃ¡lidos en base segÃºn tipo
+      // Persistir registros válidos en base según tipo
       if (fileType === 'asignaciones') {
         storage.addCustomers(validationResult.validRecords);
       } else if (fileType === 'gestiones') {
@@ -203,10 +203,10 @@ export const Imports: React.FC = () => {
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
               Carga de archivos
             </h1>
-            <Badge variant="default">ValidaciÃ³n previa</Badge>
+            <Badge variant="default">Validación previa</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Ingesta de lotes con validaciÃ³n fila por fila y detecciÃ³n de observaciones
+            Ingesta de lotes con validación fila por fila y detección de observaciones
           </p>
         </div>
 
@@ -226,9 +226,9 @@ export const Imports: React.FC = () => {
           {[
             { num: 1, title: '1. Tipo y Periodo' },
             { num: 2, title: '2. Archivo CSV' },
-            { num: 3, title: '3. PrevisualizaciÃ³n' },
-            { num: 4, title: '4. ValidaciÃ³n' },
-            { num: 5, title: '5. ConfirmaciÃ³n' },
+            { num: 3, title: '3. Previsualización' },
+            { num: 4, title: '4. Validación' },
+            { num: 5, title: '5. Confirmación' },
             { num: 6, title: '6. Resultado' },
           ].map(s => (
             <div
@@ -252,9 +252,9 @@ export const Imports: React.FC = () => {
         <Card className="max-w-2xl mx-auto">
           <CardHeader>
             <div>
-              <CardTitle>Paso 1: Selecciona el Tipo de InformaciÃ³n y Periodo</CardTitle>
+              <CardTitle>Paso 1: Selecciona el Tipo de Información y Periodo</CardTitle>
               <CardDescription>
-                Define quÃ© conjunto de datos deseas procesar para la homologaciÃ³n operativa
+                Define qué conjunto de datos deseas procesar para la homologación operativa
               </CardDescription>
             </div>
           </CardHeader>
@@ -275,7 +275,7 @@ export const Imports: React.FC = () => {
                 >
                   <span className="font-bold text-sm text-slate-900 block">Asignaciones</span>
                   <span className="text-xs text-slate-500 mt-1 block">
-                    Carteras, deudores, cuentas y asignaciÃ³n a asesores.
+                    Carteras, deudores, cuentas y asignación a asesores.
                   </span>
                 </button>
 
@@ -305,7 +305,7 @@ export const Imports: React.FC = () => {
                 >
                   <span className="font-bold text-sm text-slate-900 block">Pagos</span>
                   <span className="text-xs text-slate-500 mt-1 block">
-                    Abonos bancarios, operaciones y conciliaciÃ³n con PDP.
+                    Abonos bancarios, operaciones y conciliación con PDP.
                   </span>
                 </button>
               </div>
@@ -316,10 +316,10 @@ export const Imports: React.FC = () => {
                 label="Periodo Operativo (YYYYMM)"
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
-                helperText="Periodo contable al que se imputarÃ¡n los registros vÃ¡lidos"
+                helperText="Periodo contable al que se imputarán los registros válidos"
               >
-                <option value="202611">202611 â€” Noviembre 2026 (Corte Vigente)</option>
-                <option value="202610">202610 â€” Octubre 2026 (HistÃ³rico)</option>
+                <option value="202611">202611 — Noviembre 2026 (Corte Vigente)</option>
+                <option value="202610">202610 — Octubre 2026 (Histórico)</option>
               </Select>
             </div>
           </CardContent>
@@ -356,7 +356,7 @@ export const Imports: React.FC = () => {
                 Selecciona tu archivo CSV desde tu computadora
               </h4>
               <p className="text-xs text-slate-500 mt-1 mb-4">
-                Formato admitido: CSV UTF-8 separado por comas (mÃ¡x. 10 MB)
+                Formato admitido: CSV UTF-8 separado por comas (máx. 10 MB)
               </p>
 
               <label className="inline-block cursor-pointer">
@@ -372,14 +372,14 @@ export const Imports: React.FC = () => {
               </label>
             </div>
 
-            {/* Archivos muestra de validaciÃ³n */}
+            {/* Archivos muestra de validación */}
             <div className="p-4 bg-slate-100/70 rounded-xl border border-slate-200">
               <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-2 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#0035C8]" />
-                Archivos muestra para validaciÃ³n
+                Archivos muestra para validación
               </span>
               <p className="text-xs text-slate-600 mb-3">
-                Puedes verificar el motor de validaciÃ³n con datos muestra:
+                Puedes verificar el motor de validación con datos muestra:
               </p>
 
               <div className="flex flex-col sm:flex-row gap-2">
@@ -390,7 +390,7 @@ export const Imports: React.FC = () => {
                   onClick={() => handleLoadDemoFile('valido')}
                   leftIcon={<CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                 >
-                  Cargar muestra vÃ¡lida
+                  Cargar muestra válida
                 </Button>
 
                 <Button
@@ -407,7 +407,7 @@ export const Imports: React.FC = () => {
 
             {/* Descarga de plantilla */}
             <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-              <span>Â¿Necesitas el formato oficial?</span>
+              <span>¿Necesitas el formato oficial?</span>
               <button
                 type="button"
                 onClick={() => downloadCSV(`plantilla_${fileType}.csv`, TEMPLATES_CSV[fileType])}
@@ -420,7 +420,7 @@ export const Imports: React.FC = () => {
           </CardContent>
           <CardFooter>
             <Button variant="outline" size="sm" onClick={() => setStep(1)} leftIcon={<ArrowLeft className="w-4 h-4" />}>
-              AtrÃ¡s
+              Atrás
             </Button>
             <span className="text-xs text-slate-500">Paso 2 de 6</span>
           </CardFooter>
@@ -437,11 +437,11 @@ export const Imports: React.FC = () => {
                 Archivo: <strong className="text-slate-800 font-mono">{fileName}</strong> ({rawRows.length} filas detectadas)
               </CardDescription>
             </div>
-            <Badge variant="info">PrevisualizaciÃ³n Staging</Badge>
+            <Badge variant="info">Previsualización Staging</Badge>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-xs text-slate-600">
-              Verifica que las columnas del archivo coincidan con la estructura requerida antes de someterlas a la validaciÃ³n exhaustiva de reglas de negocio:
+              Verifica que las columnas del archivo coincidan con la estructura requerida antes de someterlas a la validación exhaustiva de reglas de negocio:
             </p>
 
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
@@ -460,7 +460,7 @@ export const Imports: React.FC = () => {
                       <td className="py-2 px-3 font-mono text-slate-400">{idx + 1}</td>
                       {headers.map(h => (
                         <td key={h} className="py-2 px-3 font-mono text-slate-800 whitespace-nowrap">
-                          {String(row[h] || 'â€”')}
+                          {String(row[h] || '—')}
                         </td>
                       ))}
                     </tr>
@@ -492,14 +492,14 @@ export const Imports: React.FC = () => {
         </Card>
       )}
 
-      {/* PASO 4: ValidaciÃ³n Fila por Fila */}
+      {/* PASO 4: Validación Fila por Fila */}
       {step === 4 && validationResult && (
         <Card className="border-t-4 border-t-blue-600">
           <CardHeader>
             <div>
-              <CardTitle>Paso 4: AuditorÃ­a y ValidaciÃ³n de Calidad</CardTitle>
+              <CardTitle>Paso 4: Auditoría y Validación de Calidad</CardTitle>
               <CardDescription>
-                Resultados del anÃ¡lisis sintÃ¡ctico y semÃ¡ntico aplicado a cada registro
+                Resultados del análisis sintáctico y semántico aplicado a cada registro
               </CardDescription>
             </div>
           </CardHeader>
@@ -513,10 +513,10 @@ export const Imports: React.FC = () => {
               </div>
 
               <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200">
-                <span className="text-xs font-semibold text-emerald-800 uppercase block">Filas VÃ¡lidas</span>
+                <span className="text-xs font-semibold text-emerald-800 uppercase block">Filas Válidas</span>
                 <span className="text-2xl font-bold text-emerald-700 mt-1 block">{validationResult.validRowsCount}</span>
                 <span className="text-[11px] text-emerald-600 font-semibold">
-                  {((validationResult.validRowsCount / validationResult.totalRows) * 100).toFixed(1)}% tasa de Ã©xito
+                  {((validationResult.validRowsCount / validationResult.totalRows) * 100).toFixed(1)}% tasa de éxito
                 </span>
               </div>
 
@@ -556,7 +556,7 @@ export const Imports: React.FC = () => {
                         <th className="py-2.5 px-3">Fila Excel</th>
                         <th className="py-2.5 px-3">Columna</th>
                         <th className="py-2.5 px-3">Valor Recibido</th>
-                        <th className="py-2.5 px-3">Motivo de la ObservaciÃ³n</th>
+                        <th className="py-2.5 px-3">Motivo de la Observación</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-rose-100 bg-white">
@@ -573,22 +573,22 @@ export const Imports: React.FC = () => {
                 </div>
 
                 <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 leading-relaxed">
-                  <span className="font-bold">PolÃ­tica Idempotente y de Aislamiento:</span> Las filas observadas <strong>no contaminarÃ¡n la base de datos</strong>. Se guardarÃ¡n en la bitÃ¡cora para su correcciÃ³n. Si avanzas, solo se persistirÃ¡n las <strong>{validationResult.validRowsCount} filas vÃ¡lidas</strong>.
+                  <span className="font-bold">Política Idempotente y de Aislamiento:</span> Las filas observadas <strong>no contaminarán la base de datos</strong>. Se guardarán en la bitácora para su corrección. Si avanzas, solo se persistirán las <strong>{validationResult.validRowsCount} filas válidas</strong>.
                 </div>
               </div>
             ) : (
               <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-900 flex items-center gap-3">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                 <div>
-                  <span className="font-bold block">Â¡Archivo 100% Conforme!</span>
-                  Todas las cabeceras, formatos de DNI, catÃ¡logos de cartera, asesores y montos han sido validados con Ã©xito.
+                  <span className="font-bold block">¡Archivo 100% Conforme!</span>
+                  Todas las cabeceras, formatos de DNI, catálogos de cartera, asesores y montos han sido validados con éxito.
                 </div>
               </div>
             )}
           </CardContent>
           <CardFooter>
             <Button variant="outline" size="sm" onClick={() => setStep(3)} leftIcon={<ArrowLeft className="w-4 h-4" />}>
-              Volver a PrevisualizaciÃ³n
+              Volver a Previsualización
             </Button>
             <Button
               variant="primary"
@@ -597,20 +597,20 @@ export const Imports: React.FC = () => {
               disabled={validationResult.validRowsCount === 0}
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
-              Continuar a ConfirmaciÃ³n ({validationResult.validRowsCount} vÃ¡lidas)
+              Continuar a Confirmación ({validationResult.validRowsCount} válidas)
             </Button>
           </CardFooter>
         </Card>
       )}
 
-      {/* PASO 5: ConfirmaciÃ³n */}
+      {/* PASO 5: Confirmación */}
       {step === 5 && validationResult && (
         <Card className="max-w-xl mx-auto">
           <CardHeader>
             <div>
               <CardTitle>Paso 5: Confirmar Ingesta en Staging</CardTitle>
               <CardDescription>
-                Revisa el resumen final antes de actualizar el catÃ¡logo operativo
+                Revisa el resumen final antes de actualizar el catálogo operativo
               </CardDescription>
             </div>
           </CardHeader>
@@ -621,7 +621,7 @@ export const Imports: React.FC = () => {
                 <span className="font-semibold text-slate-800">{fileName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">MÃ³dulo destino:</span>
+                <span className="text-slate-500">Módulo destino:</span>
                 <span className="font-semibold uppercase text-slate-800">{fileType}</span>
               </div>
               <div className="flex justify-between">
@@ -630,7 +630,7 @@ export const Imports: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Registros a persistir:</span>
-                <span className="font-bold text-emerald-600">{validationResult.validRowsCount} registros vÃ¡lidos</span>
+                <span className="font-bold text-emerald-600">{validationResult.validRowsCount} registros válidos</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Registros omitidos/observados:</span>
@@ -639,12 +639,12 @@ export const Imports: React.FC = () => {
             </div>
 
             <p className="text-slate-500 leading-relaxed">
-              Al confirmar, los registros vÃ¡lidos se incorporarÃ¡n inmediatamente al CRM para que los supervisores y analistas puedan visualizarlos en el Dashboard, Ficha de Clientes y Reportes.
+              Al confirmar, los registros válidos se incorporarán inmediatamente al CRM para que los supervisores y analistas puedan visualizarlos en el Dashboard, Ficha de Clientes y Reportes.
             </p>
           </CardContent>
           <CardFooter>
             <Button variant="outline" size="sm" onClick={() => setStep(4)} leftIcon={<ArrowLeft className="w-4 h-4" />}>
-              AtrÃ¡s
+              Atrás
             </Button>
             <Button
               variant="success"
@@ -668,18 +668,18 @@ export const Imports: React.FC = () => {
             </div>
 
             <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-              Â¡Carga Procesada Exitosamente!
+              ¡Carga Procesada Exitosamente!
             </h2>
 
             <p className="text-xs text-slate-600 max-w-md mx-auto">
               El lote ha sido registrado en el repositorio con ID <strong className="font-mono">{createdBatch.id}</strong>.
-              Se procesaron <strong>{createdBatch.validRows} registros vÃ¡lidos</strong> para el periodo {createdBatch.period}.
+              Se procesaron <strong>{createdBatch.validRows} registros válidos</strong> para el periodo {createdBatch.period}.
             </p>
 
             {createdBatch.observedRows > 0 && (
               <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 text-left max-w-md mx-auto">
                 <span className="font-semibold block">Nota sobre observaciones:</span>
-                Las {createdBatch.observedRows} filas observadas quedaron registradas en la bitÃ¡cora del Centro de Control para su posterior reprocesamiento.
+                Las {createdBatch.observedRows} filas observadas quedaron registradas en la bitácora del Centro de Control para su posterior reprocesamiento.
               </div>
             )}
 

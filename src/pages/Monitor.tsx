@@ -88,7 +88,7 @@ export const Monitor: React.FC = () => {
     });
   }, [apiInteractions, interactions, selectedDay, filters]);
 
-  // AgrupaciÃ³n horaria (08:00 a 18:00)
+  // Agrupación horaria (08:00 a 18:00)
   const hourlyStats = useMemo(() => {
     const hours = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
     return hours.map(hour => {
@@ -134,7 +134,7 @@ export const Monitor: React.FC = () => {
             <Badge variant="info">Operativo</Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            DistribuciÃ³n horaria y efectividad de contacto
+            Distribución horaria y efectividad de contacto
           </p>
         </div>
 
@@ -163,7 +163,7 @@ export const Monitor: React.FC = () => {
       {/* Operational cutoff banner */}
       <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-200/60 flex items-center gap-2.5 text-xs text-blue-900">
         <Clock className="w-4 h-4 text-[#0035C8] shrink-0" />
-        <span>Corte operativo: 02/11/2026 01:00 hrs Â· Lotes consolidados</span>
+        <span>Corte operativo: 02/11/2026 01:00 hrs · Lotes consolidados</span>
       </div>
 
       {/* Filter Bar */}
@@ -173,13 +173,13 @@ export const Monitor: React.FC = () => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
-            Gestiones del DÃ­a
+            Gestiones del Día
           </span>
           <span className="text-2xl font-bold text-slate-900 mt-1 block">
             {totals.total}
           </span>
           <span className="text-xs text-slate-500 mt-1 block">
-            {totals.uniqueClients} clientes Ãºnicos atendidos
+            {totals.uniqueClients} clientes únicos atendidos
           </span>
         </div>
 
@@ -215,7 +215,7 @@ export const Monitor: React.FC = () => {
             {totals.contactRate.toFixed(1)}%
           </span>
           <span className="text-xs text-slate-500 mt-1 block">
-            {totals.nc} no contactos (buzÃ³n/timbre)
+            {totals.nc} no contactos (buzón/timbre)
           </span>
         </div>
       </div>
@@ -265,7 +265,7 @@ export const Monitor: React.FC = () => {
                 <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
                   <th className="py-3 px-4">Tramo Horario</th>
                   <th className="py-3 px-4 text-right">Total Gestiones</th>
-                  <th className="py-3 px-4 text-right">Clientes Ãšnicos</th>
+                  <th className="py-3 px-4 text-right">Clientes Únicos</th>
                   <th className="py-3 px-4 text-right">Contacto Directo (CD)</th>
                   <th className="py-3 px-4 text-right">Contacto Indirecto (CI)</th>
                   <th className="py-3 px-4 text-right">No Contacto (NC)</th>
@@ -286,7 +286,7 @@ export const Monitor: React.FC = () => {
                     <td className="py-3 px-4 text-right text-amber-600">{stat.ci}</td>
                     <td className="py-3 px-4 text-right text-slate-500">{stat.nc}</td>
                     <td className="py-3 px-4 text-right font-bold text-slate-800">
-                      {stat.totalGestiones > 0 ? `${stat.contactabilidad}%` : 'â€”'}
+                      {stat.totalGestiones > 0 ? `${stat.contactabilidad}%` : '—'}
                     </td>
                     <td className="py-3 px-4 text-center">
                       {stat.totalGestiones === 0 ? (

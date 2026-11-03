@@ -142,7 +142,7 @@ export const Dashboard: React.FC = () => {
     return calculateMetrics(customers, interactions, promises, payments, effectiveFilters);
   }, [apiKpis, customers, interactions, promises, payments, effectiveFilters]);
 
-  // GrÃ¡fico de Contacto (CD, CI, NC)
+  // Gráfico de Contacto (CD, CI, NC)
   const contactDonutData = useMemo(() => {
     return [
       { name: 'Contacto Directo (CD)', value: metrics.cdCount, color: '#0035C8' },
@@ -250,7 +250,7 @@ export const Dashboard: React.FC = () => {
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {isAsesor
-              ? `${currentAdvisor?.name || currentUser?.name} Â· Cartera personal`
+              ? `${currentAdvisor?.name || currentUser?.name} · Cartera personal`
               : 'Control operativo de cobranzas'}
           </p>
         </div>
@@ -308,7 +308,7 @@ export const Dashboard: React.FC = () => {
           title={isAsesor ? "Mis Clientes" : "Clientes Asignados"}
           value={metrics.totalAssignedCustomers.toLocaleString()}
           subtitle={`${metrics.totalAssignedAccounts} cuentas activas`}
-          tooltipFormula={isAsesor ? "Clientes Ãºnicos asignados a tu cartera en el periodo." : "Conteo de clientes Ãºnicos con asignaciÃ³n vigente en el periodo filtrado."}
+          tooltipFormula={isAsesor ? "Clientes únicos asignados a tu cartera en el periodo." : "Conteo de clientes únicos con asignación vigente en el periodo filtrado."}
           icon={<Users className="w-5 h-5" />}
           accentColor="slate"
         />
@@ -318,17 +318,17 @@ export const Dashboard: React.FC = () => {
           title={isAsesor ? "Gestionados" : "Gestionados"}
           value={metrics.managedCustomers.toLocaleString()}
           subtitle={`${metrics.totalInteractions} gestiones totales`}
-          tooltipFormula="Clientes Ãºnicos asignados que registran al menos 1 gestiÃ³n en el periodo."
+          tooltipFormula="Clientes únicos asignados que registran al menos 1 gestión en el periodo."
           icon={<UserCheck className="w-5 h-5" />}
           accentColor="blue"
         />
 
-        {/* KPI 3: Clientes Sin GestiÃ³n / Pendientes de GestiÃ³n */}
+        {/* KPI 3: Clientes Sin Gestión / Pendientes de Gestión */}
         <KpiCard
-          title={isAsesor ? "Pendientes" : "Sin gestiÃ³n"}
+          title={isAsesor ? "Pendientes" : "Sin gestión"}
           value={metrics.unmanagedCustomers.toLocaleString()}
           subtitle={isAsesor ? "Por contactar en el periodo" : "Cartera pendiente de contacto"}
-          tooltipFormula="clientes_unicos_asignados â€“ clientes_unicos_gestionados en el periodo."
+          tooltipFormula="clientes_unicos_asignados – clientes_unicos_gestionados en el periodo."
           icon={<UserX className="w-5 h-5" />}
           badge={{ text: 'Pendiente', variant: metrics.unmanagedCustomers > 0 ? 'danger' : 'success' }}
           accentColor="rose"
@@ -340,7 +340,7 @@ export const Dashboard: React.FC = () => {
           title="Cobertura"
           value={formatPercent(metrics.coveragePercent)}
           subtitle={isAsesor ? "Meta: 85.0%" : "Meta operativa: 85.0%"}
-          tooltipFormula="(clientes_unicos_gestionados / clientes_unicos_asignados) Ã— 100"
+          tooltipFormula="(clientes_unicos_gestionados / clientes_unicos_asignados) × 100"
           icon={<Target className="w-5 h-5" />}
           badge={{
             text: metrics.coveragePercent >= 85 ? 'En Meta' : 'Bajo Meta',
@@ -366,8 +366,8 @@ export const Dashboard: React.FC = () => {
         <KpiCard
           title="Contactabilidad"
           value={formatPercent(metrics.contactabilityPercent)}
-          subtitle={`CD: ${metrics.cdPercent}% Â· CI: ${metrics.ciPercent}%`}
-          tooltipFormula="((registros_CD + registros_CI) / (CD + CI + NC)) Ã— 100"
+          subtitle={`CD: ${metrics.cdPercent}% · CI: ${metrics.ciPercent}%`}
+          tooltipFormula="((registros_CD + registros_CI) / (CD + CI + NC)) × 100"
           icon={<PhoneCall className="w-5 h-5" />}
           accentColor="blue"
         />
@@ -398,7 +398,7 @@ export const Dashboard: React.FC = () => {
             title="Cumplimiento PDP"
             value={formatPercent(metrics.pdpComplianceRate)}
             subtitle={`${metrics.pdpCompliedCount} compromisos pagados`}
-            tooltipFormula="(PDP_cumplidas / PDP_exigibles) Ã— 100"
+            tooltipFormula="(PDP_cumplidas / PDP_exigibles) × 100"
             icon={<TrendingUp className="w-5 h-5" />}
             accentColor={metrics.pdpComplianceRate >= 60 ? 'emerald' : 'amber'}
             onClick={() => navigate('/promesas?tab=cumplida')}
@@ -408,7 +408,7 @@ export const Dashboard: React.FC = () => {
 
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Gestiones por Hora (Ãrea) */}
+        {/* Gestiones por Hora (Área) */}
         <div className="lg:col-span-2">
           <Card>
             <CardHeader>
@@ -472,14 +472,14 @@ export const Dashboard: React.FC = () => {
           </Card>
         </div>
 
-        {/* ComposiciÃ³n del Contacto (Donut) */}
+        {/* Composición del Contacto (Donut) */}
         <div>
           <Card className="h-full flex flex-col justify-between">
             <CardHeader>
               <div>
-                <CardTitle>TipificaciÃ³n de contacto</CardTitle>
+                <CardTitle>Tipificación de contacto</CardTitle>
                 <CardDescription>
-                  DistribuciÃ³n CD / CI / NC
+                  Distribución CD / CI / NC
                 </CardDescription>
               </div>
             </CardHeader>
@@ -525,7 +525,7 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Bottom Chart: EvoluciÃ³n Diaria de Productividad para Asesor o Comparativa por Cartera para Supervisor/Admin */}
+      {/* Bottom Chart: Evolución Diaria de Productividad para Asesor o Comparativa por Cartera para Supervisor/Admin */}
       {isAsesor ? (
         <Card>
           <CardHeader>
