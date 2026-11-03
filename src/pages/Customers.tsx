@@ -10,7 +10,6 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../co
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
 import { EmptyState } from '../components/ui/EmptyState';
 import { formatPEN } from '../services/metrics';
 import {
@@ -62,7 +61,7 @@ export const Customers: React.FC = () => {
       search: searchTerm,
       portfolio_id: filters.portfolioId !== 'todos' ? filters.portfolioId : undefined,
       status: managementFilter !== 'todos' ? managementFilter : undefined,
-      advisor_id: isAsesor ? currentUser?.advisorId : (filters.advisorId !== 'todos' ? filters.advisorId : undefined),
+      advisor_id: filters.advisorId !== 'todos' ? filters.advisorId : undefined,
       period: filters.period !== 'todos' ? filters.period : undefined,
       page: currentPage,
       per_page: pageSize,
@@ -73,7 +72,7 @@ export const Customers: React.FC = () => {
     }).catch(() => {
       setIsLoadingApi(false);
     });
-  }, [searchTerm, filters.portfolioId, filters.advisorId, filters.period, managementFilter, currentPage, isAsesor, currentUser?.advisorId]);
+  }, [searchTerm, filters.portfolioId, filters.advisorId, filters.period, managementFilter, currentPage]);
 
   const customers = storage.getCustomers();
   const interactions = storage.getInteractions();
@@ -89,13 +88,13 @@ export const Customers: React.FC = () => {
     return ids;
   }, [interactions, filters.period]);
 
-  // Filtrado principal con aislamiento estricto para Asesor (modo local)
+  // Filtrado principal con aislamiento para Asesor (modo local)
   const filteredCustomers = useMemo(() => {
     return customers.filter(c => {
-      // Regla de aislamiento para Asesor: únicamente sus clientes asignados
+      // Regla de aislamiento para Asesor: únicamente omitir si está asignado explícitamente a otro asesor
       if (isAsesor) {
         const myAdvisorId = currentUser?.advisorId || 'adv-01';
-        if (c.assignedAdvisorId !== myAdvisorId) return false;
+        if (c.assignedAdvisorId && c.assignedAdvisorId !== myAdvisorId) return false;
       } else {
         if (filters.advisorId !== 'todos' && c.assignedAdvisorId !== filters.advisorId) return false;
         if (advisorParam && c.assignedAdvisorId !== advisorParam) return false;
@@ -154,12 +153,10 @@ export const Customers: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            {isAsesor ? 'Mis clientes' : 'Clientes'}
+            Clientes
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            {isAsesor
-              ? 'Cartera asignada y estado de gestión'
-              : 'Directorio de deudores y estado de gestión'}
+            Directorio de deudores y estado de gestión
           </p>
         </div>
 
@@ -174,8 +171,8 @@ export const Customers: React.FC = () => {
         </Button>
       </div>
 
-      {/* Filter Bar */}
-      <FilterBar />
+      {/* Filter Bar sin filtro de asesor */}
+      <FilterBar hideAdvisorFilter />
 
       {/* Active Advisor Filter Pill (si viene de Monitor) */}
       {advisorParam && !isAsesor && (

@@ -74,6 +74,20 @@ export const INITIAL_PORTFOLIOS: Portfolio[] = [
     description: 'Capital de trabajo y líneas comerciales comerciales. Tramo de mora tardío (>180 días).',
     totalDebt: 1250300.0,
   },
+  {
+    id: 'port-8',
+    code: 'TEC_CENTER',
+    name: 'TEC CENTER',
+    description: 'Cartera comercial y operativa TEC CENTER.',
+    totalDebt: 0.0,
+  },
+  {
+    id: 'port-9',
+    code: 'KP_INVEST',
+    name: 'KP INVEST',
+    description: 'Cartera comercial y de inversiones KP INVEST.',
+    totalDebt: 0.0,
+  },
 ];
 
 export const INITIAL_ADVISORS: Advisor[] = [

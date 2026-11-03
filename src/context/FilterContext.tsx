@@ -25,39 +25,26 @@ const DEFAULT_FILTERS: GlobalFilterState = {
 const FilterContext = createContext<FilterContextType | undefined>(undefined);
 
 export const FilterProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentUser, role } = useAuth();
+  const { role } = useAuth();
   const isAsesor = role === 'asesor';
-  const asesorAdvisorId = isAsesor ? (currentUser?.advisorId || 'adv-01') : null;
 
   const [rawFilters, setRawFilters] = useState<GlobalFilterState>(DEFAULT_FILTERS);
 
-  // Filtros efectivos calculados directamente sin cascading renders
+  // Los asesores no tienen cartera asignada individualmente ni fija.
+  // Los filtros operativos de periodo y cartera aplican libremente.
   const filters = useMemo<GlobalFilterState>(() => {
-    if (isAsesor && asesorAdvisorId) {
-      return {
-        ...rawFilters,
-        advisorId: asesorAdvisorId,
-      };
-    }
     return rawFilters;
-  }, [rawFilters, isAsesor, asesorAdvisorId]);
+  }, [rawFilters]);
 
   const setPeriod = (period: string) => {
     setRawFilters(prev => ({ ...prev, period }));
   };
 
   const setPortfolioId = (portfolioId: string) => {
-    // Si es asesor, no se desasigna su asesor asignado
-    if (isAsesor) {
-      setRawFilters(prev => ({ ...prev, portfolioId }));
-      return;
-    }
-    // When portfolio changes, reset advisor if the advisor is not in that portfolio
     setRawFilters(prev => ({ ...prev, portfolioId, advisorId: 'todos' }));
   };
 
   const setAdvisorId = (advisorId: string) => {
-    // Restricción de seguridad: Asesor no puede cambiar el filtro para ver a otros asesores
     if (isAsesor) return;
     setRawFilters(prev => ({ ...prev, advisorId }));
   };

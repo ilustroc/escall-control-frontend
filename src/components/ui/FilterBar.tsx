@@ -1,30 +1,43 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useFilters } from '../../context/FilterContext';
 import { useAuth } from '../../context/AuthContext';
 import { storage } from '../../services/storage';
+import { isApiEnabled, catalogsApi } from '../../services/api';
+import { Portfolio } from '../../types';
 import { Select } from './Select';
 import { Button } from './Button';
 import { Filter, RotateCcw } from 'lucide-react';
 
-export const FilterBar: React.FC = () => {
-  const { filters, setPeriod, setPortfolioId, setAdvisorId, resetFilters, isFiltered } = useFilters();
-  const { currentUser, role } = useAuth();
-  const portfolios = storage.getPortfolios();
-  const allAdvisors = storage.getAdvisors();
+interface FilterBarProps {
+  hideAdvisorFilter?: boolean;
+}
 
+export const FilterBar: React.FC<FilterBarProps> = ({ hideAdvisorFilter = false }) => {
+  const { filters, setPeriod, setPortfolioId, setAdvisorId, resetFilters, isFiltered } = useFilters();
+  const { role } = useAuth();
   const isAsesor = role === 'asesor';
 
-  // Si es asesor, obtener su cartera asignada
-  const currentAdvisorObj = isAsesor && currentUser?.advisorId
-    ? allAdvisors.find(a => a.id === currentUser.advisorId)
-    : null;
+  // Los asesores no tienen cartera fija; no se muestra selector de asesor para ellos.
+  const showAdvisor = !hideAdvisorFilter && !isAsesor;
 
-  // Filtramos carteras disponibles si es asesor
-  const availablePortfolios = isAsesor && currentAdvisorObj
-    ? portfolios.filter(p => p.id === currentAdvisorObj.portfolioId)
-    : portfolios;
+  const [portfoliosList, setPortfoliosList] = useState<Portfolio[]>(() => storage.getPortfolios());
+  const allAdvisors = storage.getAdvisors();
 
-  // Filtramos asesores disponibles según la cartera seleccionada
+  useEffect(() => {
+    if (isApiEnabled()) {
+      catalogsApi.getCarteras({ type: 'internal', exclude_demo: true })
+        .then((data) => {
+          if (data && data.length > 0) {
+            setPortfoliosList(data);
+          }
+        })
+        .catch(() => {
+          // Fallback a storage local
+        });
+    }
+  }, []);
+
+  // Filtramos asesores disponibles segun la cartera seleccionada (para coordinacion/supervision)
   const availableAdvisors = filters.portfolioId === 'todos'
     ? allAdvisors
     : allAdvisors.filter(a => a.portfolioId === filters.portfolioId);
@@ -41,12 +54,12 @@ export const FilterBar: React.FC = () => {
               Filtros
             </h4>
             <p className="text-[11px] text-slate-500">
-              Periodo, cartera y asesor
+              {showAdvisor ? 'Periodo, cartera y asesor' : 'Periodo y cartera'}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 lg:max-w-3xl">
+        <div className={`grid grid-cols-1 ${showAdvisor ? 'sm:grid-cols-3 lg:max-w-3xl' : 'sm:grid-cols-2 lg:max-w-2xl'} gap-3 flex-1`}>
           {/* Periodo */}
           <div>
             <Select
@@ -67,12 +80,11 @@ export const FilterBar: React.FC = () => {
               id="filter-portfolio"
               value={filters.portfolioId}
               onChange={(e) => setPortfolioId(e.target.value)}
-              disabled={isAsesor}
               className="py-1.5 text-xs font-medium"
             >
-              {!isAsesor && <option value="todos">Todas las Carteras</option>}
-              {availablePortfolios.map(p => (
-                <option key={p.id} value={p.id}>
+              <option value="todos">Todas las Carteras</option>
+              {portfoliosList.map(p => (
+                <option key={p.id || p.code} value={p.id || p.code}>
                   {p.name}
                 </option>
               ))}
@@ -80,19 +92,8 @@ export const FilterBar: React.FC = () => {
           </div>
 
           {/* Asesor */}
-          <div>
-            {isAsesor ? (
-              <Select
-                id="filter-advisor"
-                value={currentUser?.advisorId || 'todos'}
-                disabled
-                className="py-1.5 text-xs font-medium bg-slate-100 text-slate-700 cursor-not-allowed"
-              >
-                <option value={currentUser?.advisorId || ''}>
-                  {currentUser?.name} ({currentAdvisorObj?.code || 'Mi Cartera'})
-                </option>
-              </Select>
-            ) : (
+          {showAdvisor && (
+            <div>
               <Select
                 id="filter-advisor"
                 value={filters.advisorId}
@@ -106,11 +107,11 @@ export const FilterBar: React.FC = () => {
                   </option>
                 ))}
               </Select>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Botón limpiar */}
+        {/* Boton limpiar */}
         <div>
           <Button
             variant="outline"
@@ -135,10 +136,10 @@ export const FilterBar: React.FC = () => {
           )}
           {filters.portfolioId !== 'todos' && (
             <span className="inline-flex items-center px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-medium border border-blue-200">
-              Cartera: {portfolios.find(p => p.id === filters.portfolioId)?.name}
+              Cartera: {portfoliosList.find(p => (p.id === filters.portfolioId || p.code === filters.portfolioId))?.name || filters.portfolioId}
             </span>
           )}
-          {filters.advisorId !== 'todos' && (
+          {showAdvisor && filters.advisorId !== 'todos' && (
             <span className="inline-flex items-center px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-medium border border-blue-200">
               Asesor: {allAdvisors.find(a => a.id === filters.advisorId)?.name}
             </span>
