@@ -20,6 +20,7 @@ export function ClientsPage({ session }: ClientsPageProps) {
   const [results, setResults] = useState<ClientSearchItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(Boolean(urlQuery));
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   const runSearch = useCallback(
     async (queryToRun: string, autoOpenSingle: boolean) => {
@@ -28,12 +29,14 @@ export function ClientsPage({ session }: ClientsPageProps) {
         setExecutedQuery('');
         setResults([]);
         setHasSearched(false);
+        setSearchError(null);
         return;
       }
 
       setLoading(true);
       setExecutedQuery(clean);
       setHasSearched(true);
+      setSearchError(null);
 
       try {
         const matched = await clientsService.searchClients(clean, {
@@ -47,6 +50,13 @@ export function ClientsPage({ session }: ClientsPageProps) {
         }
 
         setResults(matched);
+      } catch (err) {
+        setResults([]);
+        setSearchError(
+          err instanceof Error
+            ? err.message
+            : 'No se pudo completar la consulta con el servidor.'
+        );
       } finally {
         setLoading(false);
       }
@@ -73,6 +83,7 @@ export function ClientsPage({ session }: ClientsPageProps) {
     setExecutedQuery('');
     setResults([]);
     setHasSearched(false);
+    setSearchError(null);
     if (urlQuery) {
       navigate('/clientes', { replace: true });
     }
@@ -124,8 +135,35 @@ export function ClientsPage({ session }: ClientsPageProps) {
         </section>
       )}
 
+      {/* HTTP / Network error state (never confuse with empty results) */}
+      {!loading && searchError && (
+        <section className="clients-state-card" role="alert">
+          <span className="clients-state-icon clients-state-icon--muted" aria-hidden="true">
+            <Icon name="alertTriangle" width={26} height={26} />
+          </span>
+          <h2>Error al consultar clientes</h2>
+          <p>{searchError}</p>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => void runSearch(executedQuery, false)}
+            >
+              <span>Reintentar</span>
+            </button>
+            <button
+              type="button"
+              className="btn-corporate-outline"
+              onClick={handleClear}
+            >
+              <span>Limpiar</span>
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* No results state */}
-      {!loading && hasSearched && results.length === 0 && (
+      {!loading && !searchError && hasSearched && results.length === 0 && (
         <section className="clients-state-card" role="status" aria-live="polite">
           <span className="clients-state-icon clients-state-icon--muted" aria-hidden="true">
             <Icon name="search" width={26} height={26} />

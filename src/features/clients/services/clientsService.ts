@@ -245,7 +245,7 @@ export const clientsService = {
 
     if (isApiMode()) {
       const res = await apiFetch<{ data: BackendClientListItem[] }>(
-        `/api/clients?search=${encodeURIComponent(trimmed)}&per_page=25&include_demo=1`
+        `/api/clients?search=${encodeURIComponent(trimmed)}&per_page=25`
       );
       return (res.data ?? []).map((item) => ({
         id: String(item.id),
