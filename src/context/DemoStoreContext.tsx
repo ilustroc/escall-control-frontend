@@ -255,22 +255,28 @@ export function DemoStoreProvider({
             : prev.syncJobs,
         advisors:
           advisorsRes.status === 'fulfilled'
-            ? (advisorsRes.value.data ?? []).map((a) => ({
-                advisorId: String(a.advisorId ?? a.id ?? ''),
-                advisorName: String(a.advisorName ?? a.name ?? 'Asesor'),
-                portfolio: String(a.portfolio ?? a.portfolioName ?? 'General'),
-                assignedClients: Number(a.assignedClients ?? a.assignedCustomers ?? 0),
-                managedClients: Number(a.managedClients ?? a.managedCustomers ?? 0),
-                interactionsCount: Number(a.interactionsCount ?? a.totalInteractions ?? 0),
-                directContacts: Number(a.directContacts ?? a.cdCount ?? 0),
-                promisesCount: Number(a.promisesCount ?? a.pdpCount ?? 0),
-                paymentsCount: Number(a.paymentsCount ?? 0),
-                collectedAmountDemo: Number(a.collectedAmount ?? a.totalPaidAmount ?? 0),
-                coveragePctDemo: Number(a.coveragePercent ?? 0),
-                productivityScoreDemo: Number(a.contactabilityPercent ?? 0),
-                weeklyTrendDemo: [10, 14, 12, 18, 16, 20],
-                isDemo: true,
-              }))
+            ? (advisorsRes.value.data ?? []).map((a, idx) => {
+                const nested = (a.advisor ?? {}) as Record<string, unknown>;
+                const idVal = nested.id ?? a.advisorId ?? a.id ?? `adv-${idx}`;
+                const nameVal = nested.name ?? a.advisorName ?? a.name ?? `Asesor ${idx + 1}`;
+                const portVal = nested.portfolioName ?? a.portfolio ?? a.portfolioName ?? 'General';
+                return {
+                  advisorId: String(idVal),
+                  advisorName: String(nameVal),
+                  portfolio: String(portVal),
+                  assignedClients: Number(a.assignedClients ?? a.assignedCustomers ?? 0),
+                  managedClients: Number(a.managedClients ?? a.managedCustomers ?? 0),
+                  interactionsCount: Number(a.interactionsCount ?? a.totalInteractions ?? 0),
+                  directContacts: Number(a.directContacts ?? a.cd ?? a.cdCount ?? 0),
+                  promisesCount: Number(a.promisesCount ?? a.pdpCount ?? 0),
+                  paymentsCount: Number(a.paymentsCount ?? 0),
+                  collectedAmountDemo: Number(a.collectedAmount ?? a.paymentAmount ?? a.totalPaidAmount ?? 0),
+                  coveragePctDemo: Number(a.coveragePercent ?? 0),
+                  productivityScoreDemo: Number(a.contactability ?? a.contactabilityPercent ?? 0),
+                  weeklyTrendDemo: [10, 14, 12, 18, 16, 20],
+                  isDemo: true,
+                };
+              })
             : prev.advisors,
         interactions:
           interactionsRes.status === 'fulfilled'
@@ -484,6 +490,12 @@ export function DemoStoreProvider({
 
   const updateNotificationPrefs = useCallback(
     (patch: Partial<NotificationPreferences>) => {
+      if (isApiMode()) {
+        void apiFetch('/api/notifications/preferences', {
+          method: 'PUT',
+          body: JSON.stringify(patch),
+        });
+      }
       setState((prev) => ({
         ...prev,
         notificationPrefs: { ...prev.notificationPrefs, ...patch },
@@ -493,6 +505,41 @@ export function DemoStoreProvider({
   );
 
   const triggerDemoSync = useCallback((processName?: string) => {
+    if (isApiMode()) {
+      void apiFetch('/api/sync/retry', { method: 'POST' })
+        .then(() => apiFetch<{ data: Array<Record<string, unknown>> }>('/api/sync/runs'))
+        .then((res) => {
+          setState((prev) => ({
+            ...prev,
+            syncJobs: (res.data ?? []).map((s) => ({
+              id: String(s.id ?? ''),
+              processName: String(s.processName ?? s.type ?? 'Sincronización CRM'),
+              source: String(s.source ?? 'CRM Cobranzas'),
+              startedAt: String(s.startedAt ?? s.started_at ?? '').slice(0, 19).replace('T', ' '),
+              finishedAt: s.finishedAt ? String(s.finishedAt).slice(0, 19).replace('T', ' ') : null,
+              durationSec: Number(s.durationSec ?? s.duration_seconds ?? 0),
+              status:
+                String(s.status ?? '').toLowerCase().includes('fail') ||
+                String(s.status ?? '').toLowerCase().includes('error')
+                  ? 'Fallido'
+                  : String(s.status ?? '').toLowerCase().includes('run')
+                  ? 'En ejecución'
+                  : 'Completado',
+              processedCount: Number(s.processedCount ?? s.records_processed ?? 0),
+              newCount: Number(s.newCount ?? s.records_inserted ?? 0),
+              updatedCount: Number(s.updatedCount ?? s.records_updated ?? 0),
+              observedCount: Number(s.observedCount ?? s.records_rejected ?? 0),
+              errorMessage: s.errorMessage ? String(s.errorMessage) : null,
+              isDemo: true,
+            })),
+          }));
+        })
+        .catch(() => {
+          // Error handled without fake success
+        });
+      return;
+    }
+
     const started = nowFormatted();
     const runningJob: SyncJobRecord = {
       id: `SYNC-${String(Date.now()).slice(-4)}`,
@@ -577,6 +624,40 @@ export function DemoStoreProvider({
       user: Omit<AdminUserRecord, 'id' | 'createdAt' | 'lastAccess' | 'isDemo'>,
       actor: string
     ) => {
+      if (isApiMode()) {
+        void apiFetch<{ data: Record<string, unknown> }>('/api/admin/users', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: user.fullName,
+            email: user.email,
+            role: user.role.toLowerCase(),
+            password: 'EscallUser2026!',
+          }),
+        })
+          .then((res) => {
+            const u = res.data ?? {};
+            const createdApi: AdminUserRecord = {
+              id: String(u.id ?? Date.now()),
+              fullName: String(u.name ?? user.fullName),
+              email: String(u.email ?? user.email),
+              role: user.role,
+              portfolio: user.portfolio,
+              status: 'Activo',
+              lastAccess: null,
+              createdAt: nowFormatted().slice(0, 10),
+              isDemo: true,
+            };
+            setState((prev) => ({
+              ...prev,
+              users: [createdApi, ...prev.users],
+            }));
+          })
+          .catch(() => {
+            // Do not fake local persistence on API error
+          });
+        return;
+      }
+
       const created: AdminUserRecord = {
         ...user,
         id: `usr-demo-${Date.now()}`,
@@ -603,6 +684,22 @@ export function DemoStoreProvider({
 
   const updateUser = useCallback(
     (id: string, patch: Partial<AdminUserRecord>, actor: string) => {
+      if (isApiMode()) {
+        void apiFetch(`/api/admin/users/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            name: patch.fullName,
+            email: patch.email,
+            role: patch.role?.toLowerCase(),
+          }),
+        }).then(() => {
+          setState((prev) => ({
+            ...prev,
+            users: prev.users.map((u) => (u.id === id ? { ...u, ...patch } : u)),
+          }));
+        });
+        return;
+      }
       setState((prev) => {
         const target = prev.users.find((u) => u.id === id);
         const audit: UserAuditEntry = {
@@ -624,6 +721,21 @@ export function DemoStoreProvider({
   );
 
   const toggleUserStatus = useCallback((id: string, actor: string) => {
+    if (isApiMode()) {
+      void apiFetch(`/api/admin/users/${encodeURIComponent(id)}/toggle-status`, {
+        method: 'PATCH',
+      }).then(() => {
+        setState((prev) => ({
+          ...prev,
+          users: prev.users.map((u) =>
+            u.id === id
+              ? { ...u, status: u.status === 'Activo' ? 'Inactivo' : 'Activo' }
+              : u
+          ),
+        }));
+      });
+      return;
+    }
     setState((prev) => {
       const target = prev.users.find((u) => u.id === id);
       if (!target) return prev;
@@ -647,6 +759,25 @@ export function DemoStoreProvider({
   }, []);
 
   const addTemplate = useCallback((tpl: DocumentTemplateRecord) => {
+    if (isApiMode()) {
+      void apiFetch<{ data: DocumentTemplateRecord }>('/api/admin/templates', {
+        method: 'POST',
+        body: JSON.stringify({
+          code: tpl.code,
+          name: tpl.name,
+          description: tpl.description,
+          documentType: tpl.documentType,
+        }),
+      }).then((res) => {
+        if (res.data) {
+          setState((prev) => ({
+            ...prev,
+            templates: [{ ...res.data, isDemo: true }, ...prev.templates],
+          }));
+        }
+      });
+      return;
+    }
     setState((prev) => ({
       ...prev,
       templates: [tpl, ...prev.templates],
@@ -655,6 +786,23 @@ export function DemoStoreProvider({
 
   const updateTemplate = useCallback(
     (id: string, patch: Partial<DocumentTemplateRecord>) => {
+      if (isApiMode()) {
+        void apiFetch(`/api/admin/templates/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            name: patch.name,
+            description: patch.description,
+            documentType: patch.documentType,
+            active: patch.status ? patch.status === 'Activa' : undefined,
+          }),
+        }).then(() => {
+          setState((prev) => ({
+            ...prev,
+            templates: prev.templates.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+          }));
+        });
+        return;
+      }
       setState((prev) => ({
         ...prev,
         templates: prev.templates.map((t) => (t.id === id ? { ...t, ...patch } : t)),
