@@ -39,12 +39,6 @@ export function Login({ onLogin }: LoginProps) {
               </span>
             </h1>
 
-            <p className="presentation-description">
-              ESCALL Control integra indicadores, clientes, pagos y promesas de forma
-              centralizada, facilitando la toma de decisiones y la supervisión operativa
-              diaria.
-            </p>
-
             <MiniDashboard />
           </div>
 

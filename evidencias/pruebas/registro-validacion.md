@@ -17,3 +17,12 @@
 - Fechas normalizadas a formato `DD/MM/YYYY` y montos en `S/` (`es-PE`).
 - Estados técnicos y limitaciones centralizados en **Administración → Integraciones API** (`Conectado`, `Disponible`, `Sin conexión`, `Sin configurar`, `No compatible`, `Error`).
 - Regeneradas las **30 capturas reales** en `evidencias/capturas/` (1366×768 y vista móvil 390×844) con **0 errores en consola**.
+
+
+## 4. Cierre de Seguridad y Administración de Integraciones API (Full Stack)
+- **Backend PHP 8.3.30 (`ext-gd` activo):** `phpoffice/phpword 1.4.0` + `phpoffice/math 0.3.0` + Laravel `13.45.0`.
+- **`composer validate`:** válido; **`composer audit`:** `No security vulnerability advisories found.` (**0 vulnerabilidades**).
+- **`composer check-platform-reqs`:** 100% satisfecho.
+- **Suite PHPUnit backend (`php artisan test`):** **82/82 pruebas aprobadas** (981 aserciones, 0 fallos), incluyendo `AdminIntegrationsTest` (cifrado en BD, confirmación de contraseña, bloqueo por servidor, orden híbrido, auditoría sanitizada, rate limiting, `Http::fake()` de iLovePDF y Brevo, validación anti-SSRF y `%PDF-`).
+- **Frontend (`npm.cmd run build` + `npm.cmd audit`):** compilación limpia (`0` errores TypeScript) y **`found 0 vulnerabilities`**.
+- **Nuevas capturas E2E:** `26-integraciones-api.png`, `32-config-ilovepdf.png`, `33-config-brevo.png`, `34-auditoria-integraciones.png` (sin claves reales expuestas).

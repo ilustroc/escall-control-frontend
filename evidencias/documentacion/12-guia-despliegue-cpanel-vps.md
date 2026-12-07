@@ -90,13 +90,20 @@
 
 ---
 
-## 4. Procedimiento para activar y probar iLovePDF API (solo con datos sintéticos)
+## 4. Gestión híbrida de integraciones (`iLovePDF API` y `Brevo API`) y respaldo de `APP_KEY`
 
-1. Crear una aplicación en https://developer.ilovepdf.com/ y obtener `project_public_...` y `secret_key_...`.
-2. Registrar ambas claves **exclusivamente** en el `.env` del servidor backend (`ILOVEPDF_PUBLIC_KEY` y `ILOVEPDF_SECRET_KEY`).
-3. Ejecutar `php artisan config:clear && php artisan config:cache`.
-4. Verificar `GET https://api-ihm.tudominio.com/api/health` → confirmar `"ilovepdfConfigured": true`.
-5. Desde **Plantillas documentales**, seleccionar un cliente sintético y generar un PDF. Verificar que:
-   - El documento se registra en `generated_documents` con `engine = "iLovePDF API"` y `status = "Completado"`.
-   - `document_conversion_logs` registra `external_task_id` y `duration_ms`.
-   - El archivo descargado abre correctamente como PDF real.
+ESCALL Control soporta dos modos para configurar integraciones externas:
+
+1. **Administrada desde el sistema (recomendado para administración operativa):**
+   - El administrador activo configura las claves desde **Administración → Integraciones API** con confirmación de contraseña.
+   - Las credenciales se cifran en MySQL (`integration_credentials`) utilizando `APP_KEY` de Laravel.
+   - Puede probar autenticación (`POST /v1/auth` en iLovePDF o `GET /v3/account` en Brevo), ejecutar una conversión de documento sintético o enviar un correo de comprobación, y consultar el historial de auditoría.
+2. **Administrada y bloqueada desde el servidor (`.env`):**
+   - Defina `ILOVEPDF_LOCKED_BY_SERVER=true` o `BREVO_LOCKED_BY_SERVER=true` junto con las claves en `.env` y ejecute `php artisan config:cache`. El panel pasará a modo solo lectura (`HTTP 403` ante intentos de cambio).
+
+### Respaldo y rotación de `APP_KEY`
+- **Crítico:** Las credenciales guardadas en `integration_credentials` dependen de `APP_KEY`. Conserve un respaldo cifrado de `APP_KEY` fuera del repositorio Git.
+- Si rota `APP_KEY` en producción, elimine o vuelva a registrar las credenciales cifradas desde el panel administrativo inmediatamente después de la rotación.
+
+### Requisitos PHP verificados
+- Utilizar **PHP 8.3+** con `ext-gd` habilitado (`phpoffice/phpword ^1.4` y `phpoffice/math ^0.3`, con `0` vulnerabilidades en `composer audit`).
