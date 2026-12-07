@@ -125,7 +125,7 @@ export async function authenticateUser(
   email: string,
   password: string
 ): Promise<{ session: Session | null; error?: string }> {
-  if (isApiMode()) {
+  if (isApiMode() || import.meta.env.PROD) {
     try {
       const res = await apiFetch<{ token: string; user: BackendUserPayload }>(
         '/api/auth/login',

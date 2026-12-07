@@ -150,7 +150,7 @@ export function UserProfileDropdown({
             </button>
           </div>
 
-          {!isApiMode() && (
+          {!isApiMode() && !import.meta.env.PROD && (
             <div className="profile-role-demo-switch" aria-label="Cambio de perfil local">
               <span className="profile-role-demo-label">Cambiar perfil</span>
               <div className="profile-role-demo-buttons profile-role-demo-buttons--grid">

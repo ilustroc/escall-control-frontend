@@ -13,10 +13,16 @@ const rawMode = (import.meta.env.VITE_APP_DATA_MODE as string | undefined)
   ?.trim()
   .toLowerCase();
 
-export const APP_DATA_MODE: DataMode = rawMode === 'api' ? 'api' : 'demo';
+// En compilación de producción (import.meta.env.PROD) siempre opera en modo API real.
+export const APP_DATA_MODE: DataMode =
+  import.meta.env.PROD || rawMode === 'api' ? 'api' : 'demo';
 
 function normalizeBaseUrl(raw: string | undefined): string {
   const cleaned = (raw ?? '').trim().replace(/\/+$/, '');
+  if (!cleaned && import.meta.env.PROD) {
+    // Subdominio HTTPS único: React en raíz (/) y Laravel bajo /api
+    return '/api';
+  }
   return cleaned;
 }
 

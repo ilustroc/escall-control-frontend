@@ -1,0 +1,44 @@
+# ==============================================================================
+# ESCALL Control — Apache .htaccess para cPanel (usuario: escarperu)
+# Subdominio HTTPS único: React SPA en raíz (/) y Laravel API bajo /api
+# ==============================================================================
+Options -Indexes -MultiViews
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), camera=()"
+</IfModule>
+
+# Bloquear acceso web a archivos sensibles, ocultos, dependencias y evidencias
+<FilesMatch "(^\.|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|\.env|\.sql|\.log|\.bak)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Forzar HTTPS
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Bloquear carpetas privadas si existieran accidentalmente en DocumentRoot
+    RewriteRule ^(vendor|storage|bootstrap|config|database|routes|tests|evidencias|\.git)(/|$) - [F,L,NC]
+
+    # Pasar cabecera Authorization (Bearer Sanctum) a PHP-FPM / CGI
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # 1. Enrutar peticiones /api y /api/* al front controller dedicado de Laravel
+    RewriteRule ^api(/.*)?$ api-index.php [L,QSA]
+
+    # 2. Servir archivos estáticos existentes de React (JS, CSS, imágenes, fuentes)
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # 3. Enrutar cualquier otra ruta al index.html de la SPA React
+    RewriteRule ^ index.html [L]
+</IfModule>
