@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import type { Session } from '../../features/auth/demoAuth';
 import { useAppRouter } from '../../router/RouterContext';
+import { isApiMode } from '../../services/apiConfig';
 import { ALL_ROLES } from '../../types/roles';
 import type { UserRole } from '../../types/roles';
 
@@ -149,25 +150,27 @@ export function UserProfileDropdown({
             </button>
           </div>
 
-          <div className="profile-role-demo-switch" aria-label="Cambio de perfil local">
-            <span className="profile-role-demo-label">Cambiar perfil</span>
-            <div className="profile-role-demo-buttons profile-role-demo-buttons--grid">
-              {ALL_ROLES.map((role) => (
-                <button
-                  key={role}
-                  type="button"
-                  className={`role-switch-chip ${session.role === role ? 'is-selected' : ''}`}
-                  aria-pressed={session.role === role}
-                  onClick={() => {
-                    onSwitchDemoRole(role);
-                    setOpen(false);
-                  }}
-                >
-                  {role}
-                </button>
-              ))}
+          {!isApiMode() && (
+            <div className="profile-role-demo-switch" aria-label="Cambio de perfil local">
+              <span className="profile-role-demo-label">Cambiar perfil</span>
+              <div className="profile-role-demo-buttons profile-role-demo-buttons--grid">
+                {ALL_ROLES.map((role) => (
+                  <button
+                    key={role}
+                    type="button"
+                    className={`role-switch-chip ${session.role === role ? 'is-selected' : ''}`}
+                    aria-pressed={session.role === role}
+                    onClick={() => {
+                      onSwitchDemoRole(role);
+                      setOpen(false);
+                    }}
+                  >
+                    {role}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="profile-menu-footer">
             <button

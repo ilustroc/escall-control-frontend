@@ -1,3 +1,10 @@
+import {
+  apiFetch,
+  clearAuthToken,
+  getAuthToken,
+  isApiMode,
+  setAuthToken,
+} from '../../services/apiConfig';
 import { DEMO_ADVISOR_PRIMARY_ID } from '../clients/mocks/clients.mock';
 import type { UserRole } from '../../types/roles';
 
@@ -12,6 +19,9 @@ export interface Session {
   role: UserRole;
   portfolio?: string;
   advisorId?: string;
+  advisorName?: string | null;
+  lastLogin?: string | null;
+  permissions?: string[];
 }
 
 export interface DemoAccountPreset extends Session {
@@ -63,6 +73,41 @@ export const DEMO_ACCOUNTS: readonly DemoAccountPreset[] = [
   },
 ];
 
+function normalizeBackendRole(rawRole: string | undefined): UserRole {
+  const r = (rawRole ?? '').trim().toLowerCase();
+  if (r.includes('admin')) return 'Administrador';
+  if (r.includes('super')) return 'Supervisor';
+  if (r.includes('anali')) return 'Analista';
+  return 'Asesor';
+}
+
+interface BackendUserPayload {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status?: string;
+  advisorId?: string | null;
+  advisorName?: string | null;
+  lastLogin?: string | null;
+  permissions?: string[];
+}
+
+function mapBackendUserToSession(u: BackendUserPayload): Session {
+  const firstName = u.name.trim().split(/\s+/)[0] || u.name;
+  return {
+    id: String(u.id),
+    name: u.name,
+    firstName,
+    email: u.email,
+    role: normalizeBackendRole(u.role),
+    advisorId: u.advisorId ?? undefined,
+    advisorName: u.advisorName ?? null,
+    lastLogin: u.lastLogin ?? null,
+    permissions: u.permissions,
+  };
+}
+
 export function getDemoSessionByRole(role: UserRole): Session {
   const found = DEMO_ACCOUNTS.find((acc) => acc.role === role) ?? DEMO_ACCOUNTS[0];
   return {
@@ -76,23 +121,76 @@ export function getDemoSessionByRole(role: UserRole): Session {
   };
 }
 
-export async function demoLogin(
+export async function authenticateUser(
   email: string,
   password: string
-): Promise<Session | null> {
+): Promise<{ session: Session | null; error?: string }> {
+  if (isApiMode()) {
+    try {
+      const res = await apiFetch<{ token: string; user: BackendUserPayload }>(
+        '/api/auth/login',
+        {
+          method: 'POST',
+          body: JSON.stringify({ email: email.trim(), password }),
+        }
+      );
+      setAuthToken(res.token);
+      return { session: mapBackendUserToSession(res.user) };
+    } catch (err) {
+      return {
+        session: null,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'No se pudo autenticar con el servidor.',
+      };
+    }
+  }
+
   await new Promise((resolve) => setTimeout(resolve, 260));
   const normalized = email.trim().toLowerCase();
   const matched = DEMO_ACCOUNTS.find(
     (acc) => acc.email.toLowerCase() === normalized && acc.password === password
   );
-  if (!matched) return null;
+  if (!matched) {
+    return {
+      session: null,
+      error:
+        'Las credenciales ingresadas no coinciden. Verifica tu correo electrónico y contraseña.',
+    };
+  }
   return {
-    id: matched.id,
-    name: matched.name,
-    firstName: matched.firstName,
-    email: matched.email,
-    role: matched.role,
-    portfolio: matched.portfolio,
-    advisorId: matched.advisorId,
+    session: {
+      id: matched.id,
+      name: matched.name,
+      firstName: matched.firstName,
+      email: matched.email,
+      role: matched.role,
+      portfolio: matched.portfolio,
+      advisorId: matched.advisorId,
+    },
   };
+}
+
+export async function restoreApiSession(): Promise<Session | null> {
+  if (!isApiMode()) return null;
+  if (!getAuthToken()) return null;
+  try {
+    const res = await apiFetch<{ user: BackendUserPayload }>('/api/auth/me');
+    return mapBackendUserToSession(res.user);
+  } catch {
+    clearAuthToken();
+    return null;
+  }
+}
+
+export async function logoutSession(): Promise<void> {
+  if (isApiMode() && getAuthToken()) {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Clear local token even if server already expired it
+    }
+  }
+  clearAuthToken();
 }

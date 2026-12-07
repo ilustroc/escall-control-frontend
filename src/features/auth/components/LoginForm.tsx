@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '../../../components/Icon';
-import { demoLogin } from '../demoAuth';
+import { authenticateUser } from '../demoAuth';
 import type { Session } from '../demoAuth';
 
 const REMEMBER_EMAIL_KEY = 'escall-remembered-email';
@@ -85,12 +85,13 @@ export function LoginForm({ onLogin }: LoginFormProps) {
 
     setLoading(true);
     try {
-      const session = await demoLogin(trimmedEmail, password);
-      if (session) {
-        onLogin(session);
+      const result = await authenticateUser(trimmedEmail, password);
+      if (result.session) {
+        onLogin(result.session);
       } else {
         setErrors({
           general:
+            result.error ||
             'Las credenciales ingresadas no coinciden. Verifica tu correo electrónico y contraseña.',
         });
         requestAnimationFrame(() => errorRef.current?.focus());

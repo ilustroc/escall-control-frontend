@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
+import { apiFetch, isApiMode } from '../services/apiConfig';
 import {
   buildInitialInteractions,
   INITIAL_ADVISORS,
@@ -129,14 +130,297 @@ function nowFormatted(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function DemoStoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<PersistedDemoState>(loadPersistedState);
+export function DemoStoreProvider({
+  children,
+  isAuthenticated = false,
+}: {
+  children: ReactNode;
+  isAuthenticated?: boolean;
+}) {
+  const [state, setState] = useState<PersistedDemoState>(() =>
+    isApiMode()
+      ? {
+          syncJobs: [],
+          advisors: [],
+          interactions: [],
+          promises: [],
+          payments: [],
+          alerts: [],
+          notifications: [],
+          notificationPrefs: INITIAL_NOTIFICATION_PREFS,
+          imports: [],
+          users: [],
+          userAudit: [],
+          templates: [],
+          generatedDocuments: [],
+          parameters: INITIAL_SYSTEM_PARAMETERS,
+        }
+      : loadPersistedState()
+  );
+
+  // Hidratación real desde el backend Laravel cuando VITE_APP_DATA_MODE=api
+  useEffect(() => {
+    if (!isApiMode() || !isAuthenticated) return;
+    let active = true;
+
+    const hydrateFromApi = async () => {
+      const [
+        alertsRes,
+        notifsRes,
+        prefsRes,
+        syncRes,
+        advisorsRes,
+        interactionsRes,
+        promisesRes,
+        paymentsRes,
+        importsRes,
+        usersRes,
+        templatesRes,
+        docsRes,
+      ] = await Promise.allSettled([
+        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/alerts?include_demo=1'),
+        apiFetch<{ data: SystemNotification[] }>('/api/notifications'),
+        apiFetch<{ data: NotificationPreferences }>('/api/notifications/preferences'),
+        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/sync/runs'),
+        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/advisors/performance'),
+        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/interactions?per_page=50'),
+        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/promises?per_page=50'),
+        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/payments?per_page=50'),
+        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/imports'),
+        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/admin/users'),
+        apiFetch<{ data: DocumentTemplateRecord[] }>('/api/admin/templates'),
+        apiFetch<{ data: GeneratedDocumentRecord[] }>('/api/documents'),
+      ]);
+
+      if (!active) return;
+
+      setState((prev) => ({
+        ...prev,
+        alerts:
+          alertsRes.status === 'fulfilled'
+            ? (alertsRes.value.data ?? []).map((a) => ({
+                id: String(a.id),
+                createdAt: String(a.createdAt ?? '').slice(0, 16).replace('T', ' '),
+                type: 'Incidencia operativa',
+                priority:
+                  String(a.severity ?? '').toLowerCase().includes('crit')
+                    ? 'Crítica'
+                    : String(a.severity ?? '').toLowerCase().includes('alt') ||
+                      String(a.severity ?? '').toLowerCase().includes('high')
+                    ? 'Alta'
+                    : 'Media',
+                title: String(a.title ?? ''),
+                description: String(a.description ?? ''),
+                relatedModule: String(a.category ?? 'Operaciones'),
+                relatedPath: String(a.targetRoute ?? '/alertas'),
+                relatedEntityId: String(a.code ?? a.id),
+                status: a.isAcknowledged ? 'Reconocida' : 'Activa',
+                acknowledgedAt: a.acknowledgedAt
+                  ? String(a.acknowledgedAt).slice(0, 16).replace('T', ' ')
+                  : undefined,
+                isDemo: true,
+              }))
+            : prev.alerts,
+        notifications:
+          notifsRes.status === 'fulfilled'
+            ? (notifsRes.value.data ?? []).map((n) => ({ ...n, isDemo: false }))
+            : prev.notifications,
+        notificationPrefs:
+          prefsRes.status === 'fulfilled' && prefsRes.value.data
+            ? prefsRes.value.data
+            : prev.notificationPrefs,
+        syncJobs:
+          syncRes.status === 'fulfilled'
+            ? (syncRes.value.data ?? []).map((s) => ({
+                id: String(s.id ?? ''),
+                processName: String(s.processName ?? s.type ?? 'Sincronización CRM'),
+                source: String(s.source ?? 'CRM Cobranzas'),
+                startedAt: String(s.startedAt ?? s.started_at ?? '').slice(0, 19).replace('T', ' '),
+                finishedAt: s.finishedAt ? String(s.finishedAt).slice(0, 19).replace('T', ' ') : null,
+                durationSec: Number(s.durationSec ?? s.duration_seconds ?? 0),
+                status:
+                  String(s.status ?? '').toLowerCase().includes('fail') ||
+                  String(s.status ?? '').toLowerCase().includes('error')
+                    ? 'Fallido'
+                    : String(s.status ?? '').toLowerCase().includes('run')
+                    ? 'En ejecución'
+                    : 'Completado',
+                processedCount: Number(s.processedCount ?? s.records_processed ?? 0),
+                newCount: Number(s.newCount ?? s.records_inserted ?? 0),
+                updatedCount: Number(s.updatedCount ?? s.records_updated ?? 0),
+                observedCount: Number(s.observedCount ?? s.records_rejected ?? 0),
+                errorMessage: s.errorMessage ? String(s.errorMessage) : null,
+                isDemo: true,
+              }))
+            : prev.syncJobs,
+        advisors:
+          advisorsRes.status === 'fulfilled'
+            ? (advisorsRes.value.data ?? []).map((a) => ({
+                advisorId: String(a.advisorId ?? a.id ?? ''),
+                advisorName: String(a.advisorName ?? a.name ?? 'Asesor'),
+                portfolio: String(a.portfolio ?? a.portfolioName ?? 'General'),
+                assignedClients: Number(a.assignedClients ?? a.assignedCustomers ?? 0),
+                managedClients: Number(a.managedClients ?? a.managedCustomers ?? 0),
+                interactionsCount: Number(a.interactionsCount ?? a.totalInteractions ?? 0),
+                directContacts: Number(a.directContacts ?? a.cdCount ?? 0),
+                promisesCount: Number(a.promisesCount ?? a.pdpCount ?? 0),
+                paymentsCount: Number(a.paymentsCount ?? 0),
+                collectedAmountDemo: Number(a.collectedAmount ?? a.totalPaidAmount ?? 0),
+                coveragePctDemo: Number(a.coveragePercent ?? 0),
+                productivityScoreDemo: Number(a.contactabilityPercent ?? 0),
+                weeklyTrendDemo: [10, 14, 12, 18, 16, 20],
+                isDemo: true,
+              }))
+            : prev.advisors,
+        interactions:
+          interactionsRes.status === 'fulfilled'
+            ? (interactionsRes.value.data ?? []).map((i) => ({
+                id: String(i.id ?? ''),
+                clientId: String(i.clientId ?? ''),
+                clientDni: String(i.documentNumber ?? i.clientDni ?? '—'),
+                clientName: String(i.clientName ?? 'Sin información'),
+                portfolio: String(i.portfolioName ?? 'Sin información'),
+                operationCode: String(i.accountNumber ?? 'Sin información'),
+                date: String(i.dateTime ?? '').slice(0, 10) || '2026-12-01',
+                time: String(i.dateTime ?? '').slice(11, 16) || '09:00',
+                advisorId: String(i.advisorId ?? ''),
+                advisorName: String(i.advisorName ?? 'Sin información'),
+                phone: String(i.phone ?? 'Sin información'),
+                classification: String(i.contactType ?? 'CD'),
+                result: String(i.typification ?? 'Sin resultado'),
+                observation: String(i.notes ?? 'Sin observaciones.'),
+                isDemo: true,
+              }))
+            : prev.interactions,
+        promises:
+          promisesRes.status === 'fulfilled'
+            ? (promisesRes.value.data ?? []).map((p) => {
+                const st = String(p.status ?? '').toLowerCase();
+                return {
+                  id: String(p.id ?? ''),
+                  clientId: String(p.clientId ?? ''),
+                  clientDni: String(p.documentNumber ?? '—'),
+                  clientName: String(p.clientName ?? 'Sin información'),
+                  portfolio: String(p.portfolioName ?? 'Sin información'),
+                  operationCode: String(p.accountNumber ?? 'Sin información'),
+                  registeredDate: String(p.createdAt ?? p.promiseDate ?? '').slice(0, 10),
+                  committedDate: String(p.promiseDate ?? '').slice(0, 10),
+                  amount: Number(p.amount ?? 0),
+                  currency: 'PEN',
+                  advisorId: String(p.advisorId ?? ''),
+                  advisorName: String(p.advisorName ?? 'Sin información'),
+                  status: st.includes('cumpl')
+                    ? 'Cumplida'
+                    : st.includes('venc')
+                    ? 'Vencida'
+                    : st.includes('incumpl')
+                    ? 'Incumplida'
+                    : 'Pendiente',
+                  observation: p.notes ? String(p.notes) : null,
+                  isDemo: true,
+                };
+              })
+            : prev.promises,
+        payments:
+          paymentsRes.status === 'fulfilled'
+            ? (paymentsRes.value.data ?? []).map((p) => ({
+                id: String(p.id ?? ''),
+                clientId: String(p.clientId ?? ''),
+                clientDni: String(p.documentNumber ?? '—'),
+                clientName: String(p.clientName ?? 'Sin información'),
+                portfolio: String(p.portfolioName ?? 'Sin información'),
+                operationCode: String(p.accountNumber ?? p.operationNumber ?? 'Sin información'),
+                paymentDate: String(p.paymentDate ?? '').slice(0, 10),
+                reconciliationDate: p.reconciledAt ? String(p.reconciledAt).slice(0, 10) : null,
+                amount: Number(p.amount ?? 0),
+                currency: 'PEN',
+                transactionCode: String(p.operationNumber ?? p.id),
+                channel: String(p.channel ?? 'Bancario'),
+                advisorId: String(p.advisorId ?? ''),
+                advisorName: String(p.advisorName ?? 'Sin información'),
+                status: p.reconciled ? 'Conciliado' : 'Registrado',
+                observation: null,
+                isDemo: true,
+              }))
+            : prev.payments,
+        imports:
+          importsRes.status === 'fulfilled'
+            ? (importsRes.value.data ?? []).map((imp) => ({
+                id: String(imp.id ?? ''),
+                date: String(imp.createdAt ?? '').slice(0, 16).replace('T', ' '),
+                fileName: String(imp.fileName ?? imp.originalName ?? 'archivo.csv'),
+                importType: String(imp.type ?? '').toLowerCase().includes('pag')
+                  ? 'Pagos'
+                  : 'Asignaciones',
+                portfolio: String(imp.portfolioName ?? 'General'),
+                period: String(imp.period ?? '2026-12'),
+                responsibleUser: String(imp.userName ?? 'Sistema'),
+                totalRows: Number(imp.totalRows ?? 0),
+                validRows: Number(imp.validRows ?? 0),
+                observedRows: Number(imp.errorRows ?? 0),
+                duplicateRows: 0,
+                status:
+                  String(imp.status ?? '').toLowerCase().includes('fail')
+                    ? 'Fallido'
+                    : Number(imp.errorRows ?? 0) > 0
+                    ? 'Con observaciones'
+                    : 'Completado',
+                observations: String(imp.notes ?? 'Procesado en servidor.'),
+                errors: [],
+                isDemo: true,
+              }))
+            : prev.imports,
+        users:
+          usersRes.status === 'fulfilled'
+            ? (usersRes.value.data ?? []).map((u) => {
+                const r = String(u.role ?? '').toLowerCase();
+                return {
+                  id: String(u.id ?? ''),
+                  fullName: String(u.name ?? ''),
+                  email: String(u.email ?? ''),
+                  role: r.includes('admin')
+                    ? 'Administrador'
+                    : r.includes('super')
+                    ? 'Supervisor'
+                    : r.includes('anali')
+                    ? 'Analista'
+                    : 'Asesor',
+                  portfolio: String(u.advisorName ?? 'Todas las carteras'),
+                  status: String(u.status ?? '').toLowerCase().includes('inact')
+                    ? 'Inactivo'
+                    : 'Activo',
+                  advisorId: u.advisorId ? String(u.advisorId) : undefined,
+                  lastAccess: u.lastLogin
+                    ? String(u.lastLogin).slice(0, 16).replace('T', ' ')
+                    : null,
+                  createdAt: String(u.createdAt ?? '').slice(0, 10),
+                  isDemo: true,
+                };
+              })
+            : prev.users,
+        templates:
+          templatesRes.status === 'fulfilled'
+            ? (templatesRes.value.data ?? []).map((t) => ({ ...t, isDemo: true }))
+            : prev.templates,
+        generatedDocuments:
+          docsRes.status === 'fulfilled'
+            ? (docsRes.value.data ?? []).map((d) => ({ ...d, isDemo: true }))
+            : prev.generatedDocuments,
+      }));
+    };
+
+    void hydrateFromApi();
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
+    if (isApiMode()) return;
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
     } catch {
-      // Ignorar si localStorage está lleno (ej. archivos .docx muy grandes)
+      // Ignorar si localStorage está lleno
     }
   }, [state]);
 
@@ -161,6 +445,9 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const markNotificationRead = useCallback((id: string) => {
+    if (isApiMode()) {
+      void apiFetch(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' });
+    }
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) =>
@@ -170,6 +457,9 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const markAllNotificationsRead = useCallback(() => {
+    if (isApiMode()) {
+      void apiFetch('/api/notifications/read-all', { method: 'POST' });
+    }
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) => ({ ...n, read: true })),

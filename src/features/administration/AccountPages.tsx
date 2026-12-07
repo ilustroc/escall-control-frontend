@@ -4,11 +4,40 @@ import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
 import { useAppRouter } from '../../router/RouterContext';
 import { sendBrowserNotification } from '../../services/notificationsService';
-import { ROLE_DESCRIPTIONS, ROLE_PERMISSIONS } from '../../types/roles';
+import { ROLE_PERMISSIONS } from '../../types/roles';
+import type { RolePermissionSet } from '../../types/roles';
+import { formatDatePE } from '../../utils/formatters';
 import type { Session } from '../auth/demoAuth';
 
+export const PERMISSION_LABELS: Record<keyof RolePermissionSet, string> = {
+  canViewAllClients: 'Consultar clientes',
+  canManageUsers: 'Administrar usuarios',
+  canManageParameters: 'Configurar parámetros',
+  canManageTemplates: 'Administrar plantillas',
+  canRunImports: 'Importar archivos',
+  canViewControlCenter: 'Acceder al centro de control',
+  canViewAdvisorPerformance: 'Consultar rendimiento de asesores',
+  canGenerateReports: 'Generar reportes',
+  canAckAlerts: 'Gestionar alertas',
+  canViewIntegrations: 'Administrar integraciones',
+};
+
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'US';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function MyProfilePage({ session }: { session: Session }) {
-  const perms = ROLE_PERMISSIONS[session.role];
+  const effectivePermissions: string[] =
+    session.permissions && session.permissions.length > 0
+      ? session.permissions
+      : (Object.entries(ROLE_PERMISSIONS[session.role]) as [keyof RolePermissionSet, boolean][])
+          .filter(([, allowed]) => allowed)
+          .map(([key]) => PERMISSION_LABELS[key]);
+
+  const initials = getInitials(session.name);
 
   return (
     <div className="module-page">
@@ -17,45 +46,55 @@ export function MyProfilePage({ session }: { session: Session }) {
       </header>
 
       <section className="module-card">
-        <div className="detail-grid-2">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1rem',
+            marginBottom: '1.1rem',
+            paddingBottom: '1rem',
+            borderBottom: '1px solid var(--color-border)',
+          }}
+        >
+          <span className="client-avatar-lg" aria-hidden="true">
+            {initials}
+          </span>
           <div>
-            <span className="detail-label">Nombre</span>
-            <p>
-              <strong>{session.name}</strong>
+            <h2 className="module-card-title" style={{ fontSize: '1.2rem' }}>
+              {session.name}
+            </h2>
+            <p className="cell-subtext" style={{ marginTop: 2 }}>
+              {session.email}
             </p>
           </div>
-          <div>
-            <span className="detail-label">Correo electrónico</span>
-            <p className="mono-cell">{session.email}</p>
-          </div>
-          <div>
-            <span className="detail-label">Rol</span>
-            <p>
-              <span className="status-pill status-pill--info">{session.role}</span>
-            </p>
-          </div>
-          <div>
-            <span className="detail-label">Cartera</span>
-            <p>{session.portfolio ?? 'Todas las carteras'}</p>
-          </div>
+          <span className="status-pill status-pill--info" style={{ marginLeft: 'auto' }}>
+            {session.role}
+          </span>
         </div>
 
-        <div className="detail-box-full">
-          <span className="detail-label">Alcance del perfil</span>
-          <p>{ROLE_DESCRIPTIONS[session.role]}</p>
+        <div className="detail-grid-3">
+          <div className="mini-stat-box">
+            <span>Rol</span>
+            <strong>{session.role}</strong>
+          </div>
+          <div className="mini-stat-box">
+            <span>Cartera asignada</span>
+            <strong>{session.portfolio ?? 'Todas las carteras'}</strong>
+          </div>
+          <div className="mini-stat-box">
+            <span>Último acceso</span>
+            <strong>
+              {session.lastLogin ? formatDatePE(session.lastLogin) : 'Sesión actual'}
+            </strong>
+          </div>
         </div>
 
         <div className="detail-box-full">
           <span className="detail-label">Permisos asignados</span>
-          <div className="chip-wrap">
-            {Object.entries(perms).map(([key, allowed]) => (
-              <span
-                key={key}
-                className={`status-pill ${
-                  allowed ? 'status-pill--success' : 'status-pill--neutral'
-                }`}
-              >
-                {allowed ? '✓' : '✕'} {key}
+          <div className="chip-wrap" style={{ marginTop: '0.45rem' }}>
+            {effectivePermissions.map((label) => (
+              <span key={label} className="status-pill status-pill--success">
+                {label}
               </span>
             ))}
           </div>

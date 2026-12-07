@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAccessibility } from '../../components/AccessibilityContext';
 import { Icon } from '../../components/Icon';
+import { apiFetch, isApiMode } from '../../services/apiConfig';
 import { documentService } from '../../services/documentService';
 import { evaluateIntegrationsStatus } from '../../services/integrationsService';
 import type { ApiIntegrationCardItem, IntegrationStatus } from '../../services/integrationsService';
@@ -18,35 +19,111 @@ const STATUS_BADGE: Record<IntegrationStatus, string> = {
   Error: 'status-pill--error',
 };
 
+interface HealthResponse {
+  status: string;
+  database: string;
+  databaseGuard: boolean;
+  phpwordAvailable: boolean;
+  ilovepdfConfigured: boolean;
+  timestamp: string;
+}
+
 export function ApiIntegrationsPage() {
-  const [cards, setCards] = useState(evaluateIntegrationsStatus);
+  const [cards, setCards] = useState<ApiIntegrationCardItem[]>(evaluateIntegrationsStatus);
+  const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [testResult, setTestResult] = useState<{ text: string; ok: boolean } | null>(null);
   const [configModal, setConfigModal] = useState<ApiIntegrationCardItem | null>(null);
   const { speakText } = useAccessibility();
 
-  const refreshAll = () => {
-    setCards(evaluateIntegrationsStatus());
-  };
+  const checkBackendHealth = useCallback(async () => {
+    const baseCards = evaluateIntegrationsStatus();
+    if (!isApiMode()) {
+      setCards(baseCards);
+      setLatencyMs(null);
+      return;
+    }
+
+    const t0 = performance.now();
+    try {
+      const health = await apiFetch<HealthResponse>('/api/health', { timeoutMs: 6000 });
+      const elapsed = Math.round(performance.now() - t0);
+      setLatencyMs(elapsed);
+      const now = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+
+      setCards(
+        baseCards.map((c) => {
+          if (c.id === 'escall-rest') {
+            return {
+              ...c,
+              status: health.status === 'ok' ? 'Conectado' : 'Error',
+              lastChecked: `${now} (${elapsed} ms)`,
+              configSummary: `Base de datos: ${health.database} · DatabaseGuard: ${
+                health.databaseGuard ? 'Activo' : 'Alerta'
+              } · PHPWord: ${health.phpwordAvailable ? 'Disponible' : 'No instalado'}`,
+            };
+          }
+          if (c.id === 'alerts-api') {
+            return {
+              ...c,
+              status: health.status === 'ok' ? 'Conectado' : 'Sin conexión',
+              lastChecked: `${now} (${elapsed} ms)`,
+            };
+          }
+          if (c.id === 'ilovepdf-api') {
+            return {
+              ...c,
+              status: health.ilovepdfConfigured ? 'Conectado' : 'Sin configurar',
+              lastChecked: now,
+            };
+          }
+          return c;
+        })
+      );
+    } catch {
+      setLatencyMs(null);
+      setCards(
+        baseCards.map((c) =>
+          c.id === 'escall-rest' || c.id === 'alerts-api'
+            ? { ...c, status: 'Sin conexión' }
+            : c
+        )
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkBackendHealth();
+  }, [checkBackendHealth]);
 
   const handleTest = async (id: string) => {
-    if (id === 'escall-rest') {
-      setTestResult({
-        ok: false,
-        text: 'ESCALL API: sin conexión al servidor backend (entorno operando con almacenamiento local).',
-      });
-    } else if (id === 'alerts-api') {
-      setTestResult({
-        ok: true,
-        text: 'Alertas API: adaptador local operativo. Pendiente enlace con servidor REST productivo.',
-      });
+    if (id === 'escall-rest' || id === 'alerts-api') {
+      if (!isApiMode()) {
+        setTestResult({
+          ok: false,
+          text: 'Servicio configurado en modo local sin enlace a servidor backend.',
+        });
+        return;
+      }
+      const t0 = performance.now();
+      try {
+        const health = await apiFetch<HealthResponse>('/api/health', { timeoutMs: 6000 });
+        const ms = Math.round(performance.now() - t0);
+        await checkBackendHealth();
+        setTestResult({
+          ok: health.status === 'ok',
+          text: `Conexión verificada con Laravel (${ms} ms) · Base de datos: ${health.database}.`,
+        });
+      } catch (err) {
+        setTestResult({
+          ok: false,
+          text: err instanceof Error ? err.message : 'Sin conexión con el servidor backend.',
+        });
+      }
     } else if (id === 'web-notifications') {
       const perm = await requestBrowserNotificationPermission();
-      refreshAll();
+      await checkBackendHealth();
       if (perm === 'granted') {
-        sendBrowserNotification(
-          'ESCALL Control',
-          'Comprobación exitosa de Web Notifications API.'
-        );
+        sendBrowserNotification('ESCALL Control', 'Comprobación exitosa de Web Notifications API.');
         setTestResult({
           ok: true,
           text: 'Web Notifications API: permiso concedido y notificación enviada.',
@@ -62,27 +139,18 @@ export function ApiIntegrationsPage() {
       setTestResult({
         ok: res.ok,
         text: res.ok
-          ? 'iLovePDF API conectada.'
-          : 'iLovePDF API: sin configurar en el servidor backend. Las claves privadas nunca se almacenan en el navegador.',
+          ? 'iLovePDF API operativa.'
+          : 'iLovePDF API: sin configurar en el servidor backend.',
       });
     } else if (id === 'web-speech') {
       speakText('Comprobación de síntesis de voz en ESCALL Control.');
-      setTestResult({
-        ok: true,
-        text: 'Web Speech API: lectura en voz alta ejecutada.',
-      });
+      setTestResult({ ok: true, text: 'Web Speech API: lectura en voz alta ejecutada.' });
     } else if (id === 'clipboard-api') {
       try {
         await navigator.clipboard.writeText('ESCALL-CONTROL');
-        setTestResult({
-          ok: true,
-          text: 'Clipboard API: acceso al portapapeles verificado.',
-        });
+        setTestResult({ ok: true, text: 'Clipboard API: acceso al portapapeles verificado.' });
       } catch {
-        setTestResult({
-          ok: false,
-          text: 'Clipboard API: acceso restringido en este contexto.',
-        });
+        setTestResult({ ok: false, text: 'Clipboard API: acceso restringido en este contexto.' });
       }
     }
   };
@@ -93,7 +161,16 @@ export function ApiIntegrationsPage() {
         <h1 className="module-page-title">Integraciones API</h1>
 
         <div className="module-header-actions">
-          <button type="button" className="btn-secondary-outline" onClick={refreshAll}>
+          {latencyMs !== null && (
+            <span className="status-pill status-pill--success">
+              Latencia backend: {latencyMs} ms
+            </span>
+          )}
+          <button
+            type="button"
+            className="btn-secondary-outline"
+            onClick={() => void checkBackendHealth()}
+          >
             <Icon name="refresh" width={16} height={16} />
             <span>Actualizar</span>
           </button>
