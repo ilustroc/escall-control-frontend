@@ -1,0 +1,95 @@
+/* ==========================================================================
+   ESCALL Control — Design System Tokens
+   Centralized variables reusable across Login, Dashboard & future modules
+   ========================================================================== */
+
+:root {
+  /* Corporate & Brand Palette */
+  --color-primary: #0035c8;
+  --color-corporate: #0022ac;
+  --color-primary-accent: #0048e5;
+  --color-white: #ffffff;
+  --color-bg-light: #f5f7fb;
+  --color-blue-pastel: #e3eeff;
+  --color-sky: #63b3ff;
+  --color-violet: #7c5cff;
+  --color-lavender: #ede9fe;
+  --color-turquoise: #4fd1c5;
+
+  /* Neutrals & Typography */
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #64748b;
+  --color-text-muted-aa: #475569; /* WCAG AA >= 4.5:1 on light & glass surfaces */
+  --color-gray-corporate: #bcbcbc;
+  --color-border: #e2e8f0;
+  --color-border-subtle: rgba(148, 163, 184, 0.28);
+  --color-border-input: #cbd5e1;
+
+  /* App Shell Layout Dimensions */
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 76px;
+  --header-height: 72px;
+
+  /* Semantic Status Colors */
+  --color-success: #15803d;
+  --color-success-bg: #ecfdf3;
+  --color-success-border: #bbf7d0;
+  --color-warning: #b45309;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-error: #dc2626;
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fecaca;
+  --color-info-bg: #eff6ff;
+  --color-info-border: #bfdbfe;
+
+  /* Glassmorphism Surfaces */
+  --glass-card-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.48) 50%,
+    rgba(245, 247, 251, 0.64) 100%
+  );
+  --glass-card-border: rgba(255, 255, 255, 0.82);
+  --glass-card-blur: 26px;
+  --glass-card-saturate: 145%;
+  --glass-card-shadow:
+    0 24px 60px rgba(0, 34, 172, 0.12),
+    0 6px 20px rgba(15, 23, 42, 0.05),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+
+  --glass-panel-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.58) 100%
+  );
+  --glass-panel-border: rgba(255, 255, 255, 0.88);
+  --glass-panel-shadow:
+    0 16px 42px rgba(0, 34, 172, 0.08),
+    0 2px 10px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+
+  /* Interactive & Focus */
+  --focus-ring-color: #0035c8;
+  --focus-ring-shadow: 0 0 0 3px rgba(0, 53, 200, 0.22);
+  --btn-primary-gradient: linear-gradient(108deg, #0022ac 0%, #0035c8 48%, #5b4cf0 100%);
+  --btn-primary-gradient-hover: linear-gradient(108deg, #001b8a 0%, #002db0 50%, #4c3ee0 100%);
+  --btn-primary-shadow: 0 10px 24px rgba(0, 53, 200, 0.28);
+  --btn-primary-shadow-hover: 0 14px 30px rgba(0, 34, 172, 0.36);
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 9999px;
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 160ms ease;
+  --transition-base: 240ms var(--ease-out-expo);
+}

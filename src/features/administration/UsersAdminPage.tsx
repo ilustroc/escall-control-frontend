@@ -1,0 +1,383 @@
+import { useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Icon } from '../../components/Icon';
+import { useDemoStore } from '../../context/DemoStoreContext';
+import { DEMO_PORTFOLIOS } from '../../mocks/centralDemoData';
+import type { AdminUserRecord } from '../../types/domain';
+import { ALL_ROLES } from '../../types/roles';
+import type { UserRole } from '../../types/roles';
+import { formatDatePE } from '../../utils/formatters';
+import type { Session } from '../auth/demoAuth';
+
+export function UsersAdminPage({ session }: { session: Session }) {
+  const { users, userAudit, createUser, updateUser, toggleUserStatus } = useDemoStore();
+  const [query, setQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [feedback, setFeedback] = useState('');
+
+  // Modal Create / Edit
+  const [showModal, setShowModal] = useState(false);
+  const [editingUser, setEditingUser] = useState<AdminUserRecord | null>(null);
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<UserRole>('Asesor');
+  const [portfolio, setPortfolio] = useState<string>(DEMO_PORTFOLIOS[0]);
+  const [formError, setFormError] = useState('');
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return users.filter((u) => {
+      if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
+      if (statusFilter !== 'ALL' && u.status !== statusFilter) return false;
+      if (q && !`${u.fullName} ${u.email} ${u.portfolio}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [users, query, roleFilter, statusFilter]);
+
+  const openModal = (user?: AdminUserRecord) => {
+    setFormError('');
+    if (user) {
+      setEditingUser(user);
+      setFullName(user.fullName);
+      setEmail(user.email);
+      setRole(user.role);
+      setPortfolio(user.portfolio);
+    } else {
+      setEditingUser(null);
+      setFullName('');
+      setEmail('');
+      setRole('Asesor');
+      setPortfolio(DEMO_PORTFOLIOS[0]);
+    }
+    setShowModal(true);
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!fullName.trim() || fullName.trim().length < 3) {
+      setFormError('Ingrese un nombre completo válido (mínimo 3 caracteres).');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setFormError('Ingrese un correo electrónico corporativo válido (ficticio).');
+      return;
+    }
+
+    if (editingUser) {
+      updateUser(
+        editingUser.id,
+        {
+          fullName: fullName.trim(),
+          email: email.trim().toLowerCase(),
+          role,
+          portfolio: role === 'Administrador' ? 'Todas las carteras' : portfolio,
+        },
+        session.name
+      );
+      setFeedback(`Usuario "${fullName.trim()}" actualizado correctamente.`);
+    } else {
+      createUser(
+        {
+          fullName: fullName.trim(),
+          email: email.trim().toLowerCase(),
+          role,
+          portfolio: role === 'Administrador' ? 'Todas las carteras' : portfolio,
+          status: 'Activo',
+          advisorId: role === 'Asesor' ? `ASE-DEMO-${users.length + 1}` : undefined,
+        },
+        session.name
+      );
+      setFeedback(`Usuario "${fullName.trim()}" creado.`);
+    }
+
+    setShowModal(false);
+    setTimeout(() => setFeedback(''), 3500);
+  };
+
+  return (
+    <div className="module-page">
+      <header className="module-page-header">
+        <h1 className="module-page-title">Usuarios</h1>
+
+        <div className="module-header-actions">
+          <button
+            type="button"
+            className="btn-primary-action"
+            onClick={() => openModal()}
+          >
+            <Icon name="plus" width={16} height={16} />
+            <span>Crear usuario</span>
+          </button>
+        </div>
+      </header>
+
+      {feedback && (
+        <div className="inline-feedback inline-feedback--success" role="status">
+          <Icon name="checkCircle" width={16} height={16} />
+          <span>{feedback}</span>
+        </div>
+      )}
+
+      <section className="module-toolbar-card">
+        <div className="toolbar-filters-row">
+          <label className="filter-field filter-field--grow">
+            <span>Buscar usuario o correo</span>
+            <input
+              type="search"
+              placeholder="Ej. Lucía, asesor@demo.test..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+
+          <label className="filter-field">
+            <span>Rol</span>
+            <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+              <option value="ALL">Todos los roles</option>
+              {ALL_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="filter-field">
+            <span>Estado</span>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="ALL">Todos</option>
+              <option value="Activo">Activo</option>
+              <option value="Inactivo">Inactivo</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="module-card">
+        <div className="module-card-header">
+          <h2 className="module-card-title">Cuentas ({filtered.length})</h2>
+        </div>
+
+        <div className="table-scroll-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Usuario</th>
+                <th>Correo</th>
+                <th>Rol</th>
+                <th>Cartera asignada</th>
+                <th>Último acceso</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((user) => (
+                <tr key={user.id}>
+                  <td>
+                    <strong>{user.fullName}</strong>
+                    <div className="cell-subtext mono-cell">{user.id}</div>
+                  </td>
+                  <td className="mono-cell">{user.email}</td>
+                  <td>
+                    <span className="status-pill status-pill--info">{user.role}</span>
+                  </td>
+                  <td>{user.portfolio}</td>
+                  <td className="mono-cell">
+                    {user.lastAccess ? formatDatePE(user.lastAccess) : 'Sin acceso'}
+                  </td>
+                  <td>
+                    <span
+                      className={`status-pill ${
+                        user.status === 'Activo'
+                          ? 'status-pill--success'
+                          : 'status-pill--neutral'
+                      }`}
+                    >
+                      {user.status}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="table-actions-inline">
+                      <button
+                        type="button"
+                        className="table-action-link"
+                        onClick={() => openModal(user)}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="table-action-link"
+                        onClick={() => {
+                          toggleUserStatus(user.id, session.name);
+                          setFeedback(
+                            `Estado de "${user.fullName}" cambiado a ${
+                              user.status === 'Activo' ? 'Inactivo' : 'Activo'
+                            }.`
+                          );
+                          setTimeout(() => setFeedback(''), 3500);
+                        }}
+                      >
+                        {user.status === 'Activo' ? 'Desactivar' : 'Activar'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="module-card" aria-labelledby="user-audit-title">
+        <div className="module-card-header">
+          <div>
+            <h2 id="user-audit-title" className="module-card-title">
+              Historial básico de cambios
+            </h2>
+            <p className="module-card-subtitle">
+              Auditoría cronológica de creaciones, ediciones y cambios de estado.
+            </p>
+          </div>
+        </div>
+        <div className="table-scroll-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Fecha y hora</th>
+                <th>Responsable</th>
+                <th>Acción</th>
+                <th>Usuario afectado</th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {userAudit.slice(0, 8).map((entry) => (
+                <tr key={entry.id}>
+                  <td className="mono-cell">{formatDatePE(entry.timestamp)}</td>
+                  <td>{entry.actor}</td>
+                  <td>
+                    <span className="status-pill status-pill--neutral">{entry.action}</span>
+                  </td>
+                  <td>
+                    <strong>{entry.targetUser}</strong>
+                  </td>
+                  <td>{entry.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {showModal && (
+        <div className="modal-backdrop" role="presentation" onClick={() => setShowModal(false)}>
+          <section
+            className="modal-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="user-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header className="modal-header">
+              <h2 id="user-modal-title">
+                {editingUser ? 'Editar usuario' : 'Nuevo usuario'}
+              </h2>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Cerrar formulario de usuario"
+                onClick={() => setShowModal(false)}
+              >
+                <Icon name="close" width={18} height={18} />
+              </button>
+            </header>
+
+            <form className="modal-form" onSubmit={handleSubmit}>
+              <label className="filter-field">
+                <span>Nombre completo *</span>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Nombre y apellidos"
+                />
+              </label>
+
+              <label className="filter-field">
+                <span>Correo corporativo *</span>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="usuario@escallperu.com"
+                />
+              </label>
+
+              <div className="detail-grid-2">
+                <label className="filter-field">
+                  <span>Rol asignado</span>
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as UserRole)}
+                  >
+                    {ALL_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="filter-field">
+                  <span>Cartera asignada</span>
+                  <select
+                    value={portfolio}
+                    disabled={role === 'Administrador'}
+                    onChange={(e) => setPortfolio(e.target.value)}
+                  >
+                    <option value="Todas las carteras">Todas las carteras</option>
+                    {DEMO_PORTFOLIOS.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {formError && (
+                <div className="inline-feedback inline-feedback--error" role="alert">
+                  <span>{formError}</span>
+                </div>
+              )}
+
+              <footer className="modal-footer">
+                <button type="submit" className="btn-primary-action">
+                  <Icon name="check" width={16} height={16} />
+                  <span>{editingUser ? 'Guardar cambios' : 'Crear usuario'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary-outline"
+                  onClick={() => setShowModal(false)}
+                >
+                  Cancelar
+                </button>
+              </footer>
+            </form>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

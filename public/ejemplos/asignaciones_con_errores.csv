@@ -1,7 +1,0 @@
-dni_cliente,nombre_completo,telefono,cartera_codigo,asesor_codigo,deuda_total,direccion
-47829104,Carlos Enrique Quispe,987654321,CART-CONS-A,ASE-001,3450.00,Av. Brasil 1420 Jesus Maria
-1234,Mariela Rosa Flores,971234567,CART-PERS-B,ASE-005,6200.00,Av. Benavides 450 Miraflores
-71928340,J,954321987,CART-CONS-A,ASE-001,1500.00,Av. Arequipa 2200 Lince
-82910293,Roberto Sanchez,999112233,CART-INVENTADA,ASE-001,2400.00,Calle Los Pinos 120
-99201928,Julia Mendoza,988776655,CART-CONS-A,ASE-999,3100.00,Jr. Cuzco 330
-88371928,Daniel Vargas,977665544,CART-CONS-A,ASE-001,NO_ES_NUMERO,Av. Grau 500

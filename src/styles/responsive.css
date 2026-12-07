@@ -1,0 +1,188 @@
+/* ==========================================================================
+   Responsive Design — Desktop, Laptop, Tablet & Mobile
+   ========================================================================== */
+
+/* Compact laptop viewports */
+@media (max-width: 1200px) {
+  .presentation-column {
+    padding: 1.5rem 2rem;
+  }
+
+  .auth-column {
+    padding: 1.5rem 2rem;
+  }
+
+  .presentation-title {
+    font-size: clamp(1.85rem, 2.9vw, 2.65rem);
+  }
+
+  .kpi-card {
+    padding: 0.68rem 0.65rem;
+  }
+}
+
+/* Tablet & smaller screens: single column prioritizing the login form */
+@media (max-width: 960px) {
+  .login-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .presentation-column {
+    display: none;
+  }
+
+  .auth-column {
+    min-height: 100svh;
+    padding: 1.25rem 1.5rem 1.5rem;
+    gap: 1.15rem;
+  }
+
+  .auth-topbar {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .auth-mobile-brand {
+    display: block;
+  }
+
+  .auth-mobile-intro {
+    display: flex;
+    justify-content: center;
+  }
+
+  .glass-login-card {
+    max-width: 30rem;
+    padding: 1.85rem 1.7rem;
+  }
+
+  /* Scale & reposition decorative spheres cleanly for single-column view */
+  .glass-orb--small-left {
+    width: 4.2rem;
+    top: 13%;
+    left: 6%;
+  }
+
+  .glass-orb--medium-top-right {
+    width: 12.5rem;
+    top: 8%;
+    right: -3.5rem;
+  }
+
+  .glass-orb--large-bottom-left {
+    width: 24rem;
+    bottom: -10rem;
+    left: -7rem;
+  }
+
+  .glass-orb--accent-bottom-right {
+    width: 5.2rem;
+    bottom: 4%;
+    right: 4%;
+  }
+
+  .auth-footer {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* Mobile phones */
+@media (max-width: 560px) {
+  .auth-column {
+    padding: 1rem 1rem 1.35rem;
+  }
+
+  .auth-topbar {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .brand-logo-wrap--compact {
+    gap: 0.5rem;
+  }
+
+  .brand-logo-wrap--compact .brand-logo-img {
+    height: 1.95rem;
+  }
+
+  .brand-divider,
+  .brand-product-tag {
+    display: none;
+  }
+
+  .access-trigger {
+    padding: 0.42rem 0.78rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .auth-footer {
+    border-radius: var(--radius-md);
+    padding: 0.6rem 0.85rem;
+    gap: 0.35rem 0.75rem;
+  }
+
+  .glass-login-card {
+    padding: 1.45rem 1.2rem;
+    border-radius: 24px;
+  }
+
+  .login-card-header h2 {
+    font-size: 1.55rem;
+  }
+
+  .login-card-subtitle {
+    font-size: 0.88rem;
+  }
+
+  .demo-access-strip {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .demo-access-info {
+    justify-content: center;
+  }
+
+  .demo-fill-btn {
+    width: 100%;
+    min-height: 2.5rem;
+  }
+
+  /* Keep mobile decorations light and unobtrusive */
+  .glass-orb--small-left,
+  .glass-orb--accent-bottom-right {
+    display: none;
+  }
+
+  .glass-orb--medium-top-right {
+    width: 9.5rem;
+    top: 7%;
+    right: -3rem;
+  }
+
+  .glass-orb--large-bottom-left {
+    width: 18rem;
+    bottom: -7rem;
+    left: -6rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand-divider,
+  .brand-product-tag {
+    display: none;
+  }
+
+  .access-trigger span {
+    display: none;
+  }
+
+  .login-options-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

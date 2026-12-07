@@ -1,96 +1,136 @@
-# ESCALL Control — Frontend Web Corporativo
-**Sistema:** ESCALL Control · ESCALL Perú  
-**Stack:** React 19 / TypeScript / Vite / Tailwind CSS v4  
-**Repositorio:** `ilustroc/escall-control-frontend`  
+# ESCALL Control — Frontend
+
+Plataforma web empresarial de **ESCALL Perú** diseñada para centralizar, supervisar y analizar las operaciones de cobranza, complementando las operaciones del CRM existente con consulta 360° de clientes, seguimiento de gestiones, promesas de pago, pagos, alertas, notificaciones, importaciones, reportes, gestión documental y accesibilidad inclusiva (IHM).
 
 ---
 
-## 1. Propósito y Contexto Operativo
+## Capturas representativas
 
-**ESCALL Control** centraliza la supervisión, conciliación bancaria y auditoría operativa de cobranzas de **ESCALL Perú**. 
+| Acceso corporativo | Dashboard | Centro de control |
+| :---: | :---: | :---: |
+| ![Login](evidencias/capturas/01-login.png) | ![Dashboard](evidencias/capturas/02-dashboard.png) | ![Centro de control](evidencias/capturas/03-centro-control.png) |
 
-El sistema proporciona:
-- Autenticación segura mediante Laravel Sanctum.
-- Integración en tiempo real con la API REST del backend o modo demostrativo local.
-- Directorio de clientes con Ficha 360°, cuentas activas y deudas desglosadas.
-- Dashboard interactivo con indicadores operativos: Cobertura, Intensidad, Contactabilidad (CD/CI/IL/NC), Promesas y Recaudación.
-- Monitor de efectividad horaria y comparativo de productividad por asesor.
-- Módulo de promesas de pago con estados dinámicos y conciliación automática.
-- Centro de control para supervisión de pipelines de staging y extracción programada cada 15 minutos desde `sp_gestiones`.
-- Alertas operativas con confirmación (`ack`) y generación analítica de reportes en CSV (UTF-8 BOM).
-- Gobernanza de cuentas de usuario y parámetros operativos.
+| Ficha del cliente | Plantillas documentales | Integraciones API |
+| :---: | :---: | :---: |
+| ![Ficha cliente](evidencias/capturas/07-ficha-cliente.png) | ![Plantillas](evidencias/capturas/20-plantillas-documentales.png) | ![Integraciones](evidencias/capturas/26-integraciones-api.png) |
+
+*(Las 30 capturas completas se encuentran en `evidencias/capturas/`.)*
 
 ---
 
-## 2. Identidad Visual y Paleta Corporativa
+## Tecnologías utilizadas
 
-ESCALL Control adopta la identidad visual oficial de **ESCALL Perú**:
-
-- **Azul Principal (`#0035C8`):** Botones principales, estados activos, enlaces y series principales de gráficos.
-- **Azul Oscuro (`#0022AC`):** Barra lateral (Sidebar), cabeceras y elementos estructurales.
-- **Azul de Apoyo (`#0048E5`):** Estados de foco, acentos de interacción y resaltados.
-- **Gris Corporativo (`#BCBCBC`):** Bordes secundarios, divisores y barras de desplazamiento.
-- **Blanco (`#FFFFFF`):** Contenedores de tarjetas y fondos limpios de lectura.
-- **Negro / Texto Oscuro (`#111111`):** Tipografía de títulos y datos de máximo contraste.
+- **React 19.1.1** + **TypeScript 5.8.3**
+- **Vite 6.4.6**
+- **CSS Design Tokens** (paleta corporativa ESCALL Perú `#0035C8` / `#0022AC`, glassmorphism ligero, alto contraste WCAG AA y diseño responsive)
+- **jsPDF** (generación local de PDF en navegador)
+- **JSZip** (lectura/generación de plantillas Word `.docx` y parseo real de hojas `.xlsx`)
+- **Web APIs nativas:** Web Notifications API, Web Speech API y Clipboard API
 
 ---
 
-## 3. Matriz de Roles y Principio de Mínimo Privilegio
+## Arquitectura del frontend
 
-| Módulo / Funcionalidad | Administrador | Supervisor | Analista | Asesor |
-| :--- | :---: | :---: | :---: | :---: |
-| **Mi Dashboard Personal** | — | — | — | ✅ (Solo su cartera) |
-| **Dashboard Operativo Global** | ✅ | ✅ | ✅ | ❌ |
-| **Directorio de Clientes** | ✅ (Todos) | ✅ (Todos) | ✅ (Todos) | ✅ (Solo asignados) |
-| **Ficha 360° de Cliente** | ✅ | ✅ | ✅ | ✅ (Solo asignados) |
-| **Bitácora de Gestiones** | ✅ (Todas) | ✅ (Todas) | ✅ (Todas) | ✅ (Solo propias) |
-| **Monitor Horario** | ✅ | ✅ | ✅ | ❌ |
-| **Rendimiento de Asesores** | ✅ (Todos) | ✅ (Todos) | ✅ (Todos) | ✅ (Solo fila propia) |
-| **Promesas de Pago** | ✅ (Todas) | ✅ (Todas) | ✅ (Todas) | ✅ (Solo cartera) |
-| **Pagos y Conciliación** | ✅ | ✅ | ✅ | ✅ (Lectura cartera) |
-| **Centro de Control / SP** | ✅ | ❌ | ✅ | ❌ |
-| **Importación de Lotes** | ✅ | ❌ | ✅ | ❌ |
-| **Reportes y Exportación** | ✅ | ✅ | ✅ | ✅ (Solo personal) |
-| **Gestión de Usuarios** | ✅ | ❌ | ❌ | ❌ |
-| **Parámetros del Sistema** | ✅ | ❌ | ❌ | ❌ |
+```text
+src/
+├── components/      # Iconografía, logotipo, gráficos reutilizables y panel de accesibilidad
+├── context/         # DemoStoreContext (estado coherente compartido entre módulos)
+├── features/        # Módulos funcionales independientes (auth, dashboard, control-center,
+│                    # advisors, clients, interactions, promises, payments, alerts,
+│                    # notifications, imports, reports, documents, integrations, administration)
+├── layouts/         # AppLayout, Sidebar contraíble, Header, GlobalSearch, campana y perfil
+├── mocks/           # Datos sintéticos centralizados (100% ficticios)
+├── router/          # Enrutamiento SPA con protección estructural por rol
+├── services/        # Capa REST desacoplada (apiConfig, alerts, documents, notifications, integrations)
+├── styles/          # Tokens, layout, clientes, módulos, responsive y accesibilidad
+├── types/           # Tipos de dominio y matriz centralizada de permisos por rol
+└── utils/           # Motores locales (documentEngine, fileParsers, formatters)
+```
 
 ---
 
-## 4. Instalación y Ejecución
+## Módulos implementados
 
-### Requisitos Previos
-- **Node.js:** Versión 18 o superior (validado en Node v22).
-- **npm:** Versión 9 o superior.
+- **Autenticación:** Login Glassmorphism con logotipo original de ESCALL Perú (`public/escall-logo-original.png`).
+- **General:** Dashboard operativo con filtros y gráficos, Centro de control de sincronizaciones y Rendimiento de asesores.
+- **Operaciones:** Gestiones (consulta solo lectura CRM), Clientes — Ficha 360° (7 pestañas + copiado rápido), Promesas de pago, Pagos (con emisión de constancia interna PDF), Alertas y Notificaciones.
+- **Datos y Reportes:** Carga de datos (validación real de CSV/XLSX), Historial de importaciones y Reportes corporativos (8 tipos exportables a CSV y PDF).
+- **Administración:** Usuarios (gestión y auditoría básica), Parámetros del sistema (7 pestañas), Plantillas documentales Word (`.docx` con variables dinámicas y versiones), Historial documental e Integraciones API.
 
-### Pasos de Configuración
+---
 
-1. Instalar dependencias:
-   ```bash
-   npm install
-   ```
+## Instalación y ejecución local
 
-2. Configurar variables de entorno (`.env`):
-   ```env
-   # Conexión con Laravel Sanctum API
-   VITE_API_BASE_URL=http://localhost:8000/api
+### Requisitos
+- Node.js 18+ y NPM.
 
-   # Modo de operación:
-   # 'true'  -> consume Laravel REST API con autenticación y base MySQL
-   # 'false' -> modo demostrativo interactivo con almacenamiento local
-   VITE_USE_API=true
-   ```
+### Pasos
+```bash
+npm install
+npm run dev
+```
 
-3. Iniciar el servidor de desarrollo:
-   ```bash
-   npm run dev
-   ```
+Si el puerto `5173` está ocupado, puede iniciar en otro puerto:
+```bash
+npx vite --host 127.0.0.1 --port 5174 --strictPort
+```
 
-4. Compilar para producción:
-   ```bash
-   npm run build
-   ```
+### Compilación y auditoría
+```bash
+npm run build
+npm audit
+```
 
-5. Ejecutar la suite de pruebas automatizadas:
-   ```bash
-   npm test -- --run
-   ```
+---
+
+## Cuentas ficticias de acceso local y perfiles
+
+> **Importante:** Estas cuentas son exclusivamente para evaluación local en modo `VITE_APP_DATA_MODE=demo`. La autorización real de producción debe validarse en el backend Laravel.
+
+Contraseña local común: `EscallDemo2026!`
+
+| Perfil | Usuario | Correo local | Alcance |
+| :--- | :--- | :--- | :--- |
+| **Administrador** | Fernando Quiñones | `admin@demo.test` | Acceso general, usuarios, parámetros, plantillas e integraciones API. |
+| **Supervisor** | Andrea Mendoza | `supervisor@demo.test` | Monitoreo operativo, rendimiento, clientes, alertas y reportes. |
+| **Analista** | Jorge Salazar | `analista@demo.test` | Indicadores, carga de datos, historial de importaciones y reportes. |
+| **Asesor** | Carlos Ramírez | `asesor@demo.test` | Solo clientes asignados a su cartera, gestiones, promesas y pagos permitidos. |
+
+---
+
+## Estado real de integraciones y APIs
+
+### Integraciones funcionales en esta versión
+- **Web Notifications API:** Solicitud explícita de permiso (`Notification.requestPermission()`) y avisos nativos del navegador con respaldo en historial interno.
+- **Web Speech API:** Lectura asistida en voz alta en español bajo demanda (`speechSynthesis`).
+- **Clipboard API:** Copiado rápido de DNI, códigos de operación, teléfonos y variables `${...}`.
+- **Generación local de Word y PDF:** Lectura/reemplazo de `.docx` con `JSZip` y emisión de `.pdf` descargable con `jsPDF`.
+- **Servicio local de alertas:** Adaptador centralizado que reproduce el contrato REST propuesto (`/api/alerts/*`).
+
+### Integraciones pendientes de configuración productiva
+- **Backend Laravel y base de datos MySQL:** Contratos REST preparados mediante `VITE_APP_DATA_MODE=api` y `VITE_API_BASE_URL` (sin fallback silencioso a datos locales).
+- **Sincronización CRM productiva:** Procesos de fondo pendientes de enlace con el servidor CRM.
+- **PHPWord + iLovePDF API:** Conversión Office a PDF desde servidor Laravel (las claves privadas nunca se exponen en React ni en variables `VITE_*`).
+- **Brevo API:** Envío de correo transaccional corporativo pendiente de dominio y credenciales en backend.
+
+---
+
+## Accesibilidad (IHM / WCAG 2.1 AA)
+
+- Escalado tipográfico persistente al **100%, 125%, 150% y 200%**.
+- Modo de **alto contraste** y **reducción de animaciones**.
+- Navegación por teclado, foco visible, semántica ARIA y textos alternativos para gráficos.
+- Síntesis de voz (**Web Speech API**) como complemento a lectores de pantalla dedicados (NVDA/JAWS).
+
+---
+
+## Resultados de validación y evidencias
+
+- **Compilación (`npm run build`):** `tsc --noEmit && vite build` — **0 errores**.
+- **Auditoría (`npm audit`):** **0 vulnerabilidades**.
+- **Errores de consola en recorrido E2E:** **0 errores**.
+- **Evidencias incluidas:**
+  - `evidencias/capturas/`: 30 capturas reales actualizadas.
+  - `evidencias/documentacion/`: 10 documentos académicos y técnicos.
+  - `evidencias/diagramas/`: Diagramas Mermaid consolidados.
+  - `evidencias/pruebas/`: Registro de validación técnica.

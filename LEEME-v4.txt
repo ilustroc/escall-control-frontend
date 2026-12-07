@@ -1,0 +1,5 @@
+ESCALL CONTROL | Login 0.4 — Glassmorphism con esferas
+Actualización visual para el proyecto local existente. No reemplaza package.json ni package-lock.json.
+Extrae en la raíz del proyecto C:\proyecto de ihm. Conserva los logotipos originales en public/escall-logo.png y public/escall-logo-white.png.
+Si faltan, ejecuta obtener-logos.cmd desde la raíz. Usa únicamente los archivos del repositorio original.
+Compila con npm.cmd run build y ejecuta npm.cmd run dev. Autenticación de demostración sin backend.
