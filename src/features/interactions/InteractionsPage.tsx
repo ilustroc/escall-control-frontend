@@ -391,8 +391,8 @@ export function InteractionsPage({ session }: { session: Session }) {
             <p>No se encontraron gestiones con los filtros aplicados.</p>
           </div>
         ) : (
-          <div className="table-scroll">
-            <table className="data-table">
+          <div className="table-scroll-wrap">
+            <table className="data-table data-table--spacious">
               <thead>
                 <tr>
                   <th>Fecha / Hora</th>
@@ -419,15 +419,19 @@ export function InteractionsPage({ session }: { session: Session }) {
                     </td>
                     <td>
                       {item.clientId ? (
-                        <button
-                          type="button"
-                          className="btn-link-inline"
-                          onClick={() => navigate(`/clientes/${item.clientId}`)}
+                        <a
+                          href={`#/clientes/${item.clientId}`}
+                          className="client-link-corporate"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigate(`/clientes/${item.clientId}`);
+                          }}
+                          title={`Abrir ficha 360° de ${item.clientName}`}
                         >
                           {item.clientName}
-                        </button>
+                        </a>
                       ) : (
-                        item.clientName
+                        <span className="table-muted-text">{item.clientName}</span>
                       )}
                     </td>
                     <td>

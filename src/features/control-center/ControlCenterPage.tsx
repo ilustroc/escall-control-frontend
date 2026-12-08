@@ -179,9 +179,14 @@ export function ControlCenterPage() {
 
       <section className="module-card" aria-labelledby="etl-summary-title">
         <div className="module-card-header">
-          <h2 id="etl-summary-title" className="module-card-title">
-            Resumen acumulado de importación ETL
-          </h2>
+          <div>
+            <h2 id="etl-summary-title" className="module-card-title">
+              Resumen acumulado de importación ETL
+            </h2>
+            <p className="module-card-subtitle">
+              Totales acumulados a través de todas las corridas ejecutadas (distinto de los titulares únicos vigentes en Dashboard).
+            </p>
+          </div>
         </div>
         <div className="detail-grid-4">
           <div className="mini-stat-box">
@@ -209,7 +214,7 @@ export function ControlCenterPage() {
             Historial de ejecuciones
           </h2>
 
-          <div className="inline-filters">
+          <div className="inline-filters control-center-filters-row">
             <label className="filter-field">
               <span>Fecha</span>
               <input

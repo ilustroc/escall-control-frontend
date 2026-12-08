@@ -36,9 +36,9 @@ interface TypificationRow {
 }
 
 interface PromiseStatusRow {
-  status: string;
-  count: number;
-  amount: number;
+  label: string;
+  value: number;
+  color: string;
 }
 
 interface MonthlyPaymentRow {
@@ -185,9 +185,12 @@ export function DashboardPage({ session }: { session: Session }) {
     : [];
 
   const promiseStatusItems = (data?.promiseStatusDistribution ?? []).map((row) => ({
-    label: row.status.toUpperCase(),
-    value: row.count,
-    color: PROMISE_STATUS_COLORS[row.status.toLowerCase()] ?? '#475569',
+    label: String(row.label ?? 'Sin estado').toUpperCase(),
+    value: Number(row.value ?? 0),
+    color:
+      row.color ||
+      PROMISE_STATUS_COLORS[String(row.label ?? '').toLowerCase()] ||
+      '#475569',
   }));
 
   return (
@@ -347,14 +350,14 @@ export function DashboardPage({ session }: { session: Session }) {
             <MetricKpiCard
               label="Clientes registrados"
               value={fmtInt(data.totalRegisteredClients)}
-              sublabel="Base total de titulares en BD"
+              sublabel="Titulares únicos en base de datos"
               icon={<Icon name="users" width={18} height={18} />}
               tone="blue"
             />
             <MetricKpiCard
               label="Clientes asignados"
               value={fmtInt(data.totalAssignedCustomers)}
-              sublabel={`Periodo ${data.selectedPeriod ?? 'actual'}`}
+              sublabel={`Titulares únicos · Periodo ${data.selectedPeriod ?? 'actual'}`}
               icon={<Icon name="users" width={18} height={18} />}
               tone="teal"
             />
@@ -375,7 +378,7 @@ export function DashboardPage({ session }: { session: Session }) {
             <MetricKpiCard
               label="Gestiones realizadas"
               value={fmtInt(data.totalInteractions)}
-              sublabel={`Intensidad: ${data.intensity.toFixed(2)} por asignado`}
+              sublabel={`Intensidad: ${data.intensity.toFixed(2)} gest./gestionado`}
               icon={<Icon name="activity" width={18} height={18} />}
               tone="violet"
             />
@@ -477,9 +480,14 @@ export function DashboardPage({ session }: { session: Session }) {
 
           <section className="module-card" aria-labelledby="portfolio-comparison-title">
             <div className="module-card-header">
-              <h2 id="portfolio-comparison-title" className="module-card-title">
-                Comparativa por cartera ({data.portfolioComparison.length})
-              </h2>
+              <div>
+                <h2 id="portfolio-comparison-title" className="module-card-title">
+                  Comparativa por cartera ({data.portfolioComparison.length})
+                </h2>
+                <p className="module-card-subtitle">
+                  Conteo por cartera (un titular único puede poseer cuentas en más de una cartera).
+                </p>
+              </div>
             </div>
             <div className="table-scroll-wrap">
               <table className="data-table">

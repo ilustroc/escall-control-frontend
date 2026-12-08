@@ -230,25 +230,31 @@ export function AlertsPage({ session }: { session: Session }) {
                     <div className="table-actions-inline">
                       <button
                         type="button"
-                        className="table-action-link"
+                        className="alert-action-btn alert-action-btn--review"
+                        title="Revisar detalle completo de la alerta"
                         onClick={() => setSelected(alert)}
                       >
-                        Revisar
+                        <Icon name="eye" width={14} height={14} />
+                        <span>Revisar</span>
                       </button>
                       <button
                         type="button"
-                        className="table-action-link"
+                        className="alert-action-btn alert-action-btn--go"
+                        title={`Ir al módulo ${alert.relatedModule}`}
                         onClick={() => navigate(alert.relatedPath)}
                       >
-                        Ir
+                        <Icon name="chevronRight" width={14} height={14} />
+                        <span>Ir</span>
                       </button>
                       {alert.status === 'Activa' && (
                         <button
                           type="button"
-                          className="table-action-link table-action-link--success"
+                          className="alert-action-btn alert-action-btn--ack"
+                          title="Marcar alerta como atendida y reconocida"
                           onClick={() => handleAck(alert)}
                         >
-                          Reconocer
+                          <Icon name="check" width={14} height={14} />
+                          <span>Reconocer</span>
                         </button>
                       )}
                     </div>
