@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { MetricKpiCard } from '../../components/Charts';
 import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
-import { DEMO_PORTFOLIOS } from '../../mocks/centralDemoData';
 import { useAppRouter } from '../../router/RouterContext';
 import type { GlobalPromiseRecord, PromiseStatus } from '../../types/domain';
 import { formatDatePE } from '../../utils/formatters';
@@ -17,7 +16,7 @@ const PROMISE_BADGE: Record<PromiseStatus, string> = {
 };
 
 export function PromisesPage({ session }: { session: Session }) {
-  const { promises, advisors } = useDemoStore();
+  const { promises, advisors, portfolios } = useDemoStore();
   const { navigate } = useAppRouter();
 
   const [query, setQuery] = useState('');
@@ -124,9 +123,9 @@ export function PromisesPage({ session }: { session: Session }) {
               onChange={(e) => setPortfolioFilter(e.target.value)}
             >
               <option value="ALL">Todas</option>
-              {DEMO_PORTFOLIOS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {portfolios.map((p) => (
+                <option key={p.id} value={p.name}>
+                  {p.name}
                 </option>
               ))}
             </select>

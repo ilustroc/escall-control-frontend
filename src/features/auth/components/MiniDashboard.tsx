@@ -1,55 +1,62 @@
-import { KpiCard } from './KpiCard';
-import { WeeklyActivityChart } from './WeeklyActivityChart';
+import { Icon } from '../../../components/Icon';
 
 export function MiniDashboard() {
   return (
     <figure
       className="mini-dashboard"
-      aria-label="Resumen ilustrativo de indicadores y actividad semanal en ESCALL Control"
+      aria-label="Capacidades de la plataforma operativa ESCALL Control"
     >
       <div className="mini-dashboard-card">
         <header className="mini-dashboard-header">
           <div>
-            <h2 className="mini-dashboard-title">Resumen de operación</h2>
+            <h2 className="mini-dashboard-title">Plataforma operativa de cobranzas</h2>
             <p className="mini-dashboard-subtitle">
-              Indicadores de gestión de cobranzas.
+              Acceso corporativo centralizado bajo control de roles y trazabilidad.
             </p>
           </div>
           <span className="mini-dashboard-badge">
             <span className="mini-dashboard-badge-dot" aria-hidden="true" />
-            <span>Vista previa</span>
+            <span>Acceso seguro</span>
           </span>
         </header>
 
-        <div className="kpi-grid">
-          <KpiCard
-            label="Gestiones realizadas"
-            value="3,450"
-            trend="+12.4% vs. anterior"
-            trendTone="positive"
-            icon="activity"
-            accent="blue"
-          />
-          <KpiCard
-            label="Cobertura diaria"
-            value="85.2"
-            unit="%"
-            trend="+5.2 pts hoy"
-            trendTone="positive"
-            icon="target"
-            accent="sky"
-          />
-          <KpiCard
-            label="Promesas activas"
-            value="312"
-            trend="Seguimiento diario"
-            trendTone="neutral"
-            icon="calendar"
-            accent="violet"
-          />
-        </div>
+        <div className="kpi-grid" role="list">
+          <div className="kpi-card kpi-card--blue" role="listitem">
+            <div className="kpi-card-top">
+              <span className="kpi-label">Control de carteras</span>
+              <span className="kpi-icon-wrap" aria-hidden="true">
+                <Icon name="activity" width={16} height={16} />
+              </span>
+            </div>
+            <p className="kpi-trend kpi-trend--neutral" style={{ marginTop: 6 }}>
+              Seguimiento por periodo, asignación y cobertura en tiempo real.
+            </p>
+          </div>
 
-        <WeeklyActivityChart />
+          <div className="kpi-card kpi-card--sky" role="listitem">
+            <div className="kpi-card-top">
+              <span className="kpi-label">Gestión y pagos</span>
+              <span className="kpi-icon-wrap" aria-hidden="true">
+                <Icon name="target" width={16} height={16} />
+              </span>
+            </div>
+            <p className="kpi-trend kpi-trend--neutral" style={{ marginTop: 6 }}>
+              Trazabilidad de gestiones, tipificaciones, promesas y recaudación.
+            </p>
+          </div>
+
+          <div className="kpi-card kpi-card--violet" role="listitem">
+            <div className="kpi-card-top">
+              <span className="kpi-label">Seguridad y auditoría</span>
+              <span className="kpi-icon-wrap" aria-hidden="true">
+                <Icon name="shield" width={16} height={16} />
+              </span>
+            </div>
+            <p className="kpi-trend kpi-trend--neutral" style={{ marginTop: 6 }}>
+              Autenticación corporativa con aislamiento de permisos por rol.
+            </p>
+          </div>
+        </div>
       </div>
     </figure>
   );

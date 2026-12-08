@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { MetricKpiCard } from '../../components/Charts';
 import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
-import { DEMO_PORTFOLIOS } from '../../mocks/centralDemoData';
 import { useAppRouter } from '../../router/RouterContext';
 import type {
   GeneratedDocumentRecord,
@@ -21,7 +20,7 @@ const PAYMENT_BADGE: Record<PaymentReconciliationStatus, string> = {
 };
 
 export function PaymentsPage({ session }: { session: Session }) {
-  const { payments, addGeneratedDocument } = useDemoStore();
+  const { payments, portfolios, addGeneratedDocument } = useDemoStore();
   const { navigate } = useAppRouter();
 
   const [query, setQuery] = useState('');
@@ -168,9 +167,9 @@ export function PaymentsPage({ session }: { session: Session }) {
               onChange={(e) => setPortfolioFilter(e.target.value)}
             >
               <option value="ALL">Todas</option>
-              {DEMO_PORTFOLIOS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {portfolios.map((p) => (
+                <option key={p.id} value={p.name}>
+                  {p.name}
                 </option>
               ))}
             </select>

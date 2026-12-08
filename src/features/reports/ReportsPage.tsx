@@ -1,13 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
-import { DEMO_PORTFOLIOS } from '../../mocks/centralDemoData';
+import { apiFetch, isApiMode } from '../../services/apiConfig';
 import type { DocumentTemplateType, GeneratedDocumentRecord } from '../../types/domain';
 import { generateLocalPdfBlob, triggerBlobDownload } from '../../utils/documentEngine';
 import { downloadCsvFile } from '../../utils/fileParsers';
 import { formatDatePE } from '../../utils/formatters';
 import type { Session } from '../auth/demoAuth';
-import { MOCK_CLIENTS } from '../clients/mocks/clients.mock';
 import { formatMoneyOrEmpty } from '../clients/services/clientsService';
 
 type ReportKind =
@@ -33,6 +32,7 @@ const REPORT_TYPES: ReportKind[] = [
 
 export function ReportsPage({ session }: { session: Session }) {
   const {
+    portfolios,
     advisors,
     interactions,
     promises,
@@ -46,12 +46,49 @@ export function ReportsPage({ session }: { session: Session }) {
   const [reportType, setReportType] = useState<ReportKind>('Reporte operativo');
   const [portfolioFilter, setPortfolioFilter] = useState('ALL');
   const [advisorFilter, setAdvisorFilter] = useState('ALL');
-  const [dateFrom, setDateFrom] = useState('2026-10-01');
-  const [dateTo, setDateTo] = useState('2026-12-31');
+  const [dateFrom, setDateFrom] = useState('2026-01-01');
+  const [dateTo, setDateTo] = useState(new Date().toISOString().slice(0, 10));
   const [selectedTemplateId, setSelectedTemplateId] = useState(
     templates[2]?.id ?? templates[0]?.id ?? ''
   );
   const [feedback, setFeedback] = useState('');
+  const [apiClients, setApiClients] = useState<
+    Array<{
+      documentNumber: string;
+      fullName: string;
+      portfolio: string;
+      entity: string;
+      advisor: string;
+      operationsCount: number;
+      debt: number | null;
+    }>
+  >([]);
+
+  useEffect(() => {
+    if (!isApiMode() || reportType !== 'Clientes') return;
+    let active = true;
+    void apiFetch<{ data: Array<Record<string, unknown>> }>('/api/clients?per_page=100')
+      .then((res) => {
+        if (!active) return;
+        setApiClients(
+          (res.data ?? []).map((c) => ({
+            documentNumber: String(c.documentNumber ?? '—'),
+            fullName: String(c.fullName ?? 'Sin información'),
+            portfolio: String(c.portfolio ?? 'Sin cartera'),
+            entity: String(c.entity ?? 'Sin información'),
+            advisor: String(c.assignedAdvisorName ?? 'Sin asignar'),
+            operationsCount: Number(c.operationsCount ?? 0),
+            debt: c.reportedTotalDebt !== null && c.reportedTotalDebt !== undefined ? Number(c.reportedTotalDebt) : null,
+          }))
+        );
+      })
+      .catch(() => {
+        if (active) setApiClients([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reportType]);
 
   const { headers, rows } = useMemo(() => {
     const matchPort = (p?: string | null) =>
@@ -129,17 +166,17 @@ export function ReportsPage({ session }: { session: Session }) {
       case 'Clientes':
         return {
           headers: ['DNI', 'Cliente', 'Cartera', 'Entidad', 'Asesor', 'Operaciones', 'Deuda reportada'],
-          rows: MOCK_CLIENTS.filter(
-            (c) => matchPort(c.portfolio) && matchAdv(c.assignedAdvisorId)
-          ).map((c) => [
-            c.documentNumber,
-            c.fullName,
-            c.portfolio ?? 'Sin información',
-            c.entity ?? 'Sin información',
-            c.assignedAdvisorName ?? 'Sin información',
-            String(c.operations.length),
-            formatMoneyOrEmpty(c.reportedTotalDebt, c.reportedCurrency),
-          ]),
+          rows: apiClients
+            .filter((c) => matchPort(c.portfolio))
+            .map((c) => [
+              c.documentNumber,
+              c.fullName,
+              c.portfolio,
+              c.entity,
+              c.advisor,
+              String(c.operationsCount),
+              formatMoneyOrEmpty(c.debt, 'PEN'),
+            ]),
         };
       case 'Importaciones':
         return {
@@ -169,15 +206,16 @@ export function ReportsPage({ session }: { session: Session }) {
         };
       default:
         return {
-          headers: ['Cartera', 'Clientes', 'Gestiones', 'Promesas', 'Pagos', 'Alertas activas'],
-          rows: DEMO_PORTFOLIOS.filter((p) => matchPort(p)).map((p) => [
-            p,
-            String(MOCK_CLIENTS.filter((c) => c.portfolio === p).length),
-            String(interactions.filter((i) => i.portfolio === p).length),
-            String(promises.filter((pr) => pr.portfolio === p).length),
-            String(payments.filter((pa) => pa.portfolio === p).length),
-            String(alerts.filter((al) => al.status === 'Activa').length),
-          ]),
+          headers: ['Cartera', 'Gestiones (muestra)', 'Promesas', 'Pagos', 'Alertas activas'],
+          rows: portfolios
+            .filter((p) => matchPort(p.name))
+            .map((p) => [
+              p.name,
+              String(interactions.filter((i) => i.portfolio === p.name).length),
+              String(promises.filter((pr) => pr.portfolio === p.name).length),
+              String(payments.filter((pa) => pa.portfolio === p.name).length),
+              String(alerts.filter((al) => al.status === 'Activa').length),
+            ]),
         };
     }
   }, [
@@ -186,12 +224,14 @@ export function ReportsPage({ session }: { session: Session }) {
     advisorFilter,
     dateFrom,
     dateTo,
+    portfolios,
     advisors,
     interactions,
     promises,
     payments,
     imports,
     alerts,
+    apiClients,
   ]);
 
   const handleExportCsv = () => {
@@ -324,9 +364,9 @@ export function ReportsPage({ session }: { session: Session }) {
               onChange={(e) => setPortfolioFilter(e.target.value)}
             >
               <option value="ALL">Todas</option>
-              {DEMO_PORTFOLIOS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {portfolios.map((p) => (
+                <option key={p.id} value={p.name}>
+                  {p.name}
                 </option>
               ))}
             </select>

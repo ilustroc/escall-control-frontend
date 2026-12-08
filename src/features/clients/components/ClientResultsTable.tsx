@@ -1,4 +1,5 @@
 import { Icon } from '../../../components/Icon';
+import { isApiMode } from '../../../services/apiConfig';
 import { displayOrEmpty } from '../services/clientsService';
 import type { ClientSearchItem } from '../types/client.types';
 
@@ -28,10 +29,12 @@ export function ClientResultsTable({
             ficha 360°.
           </p>
         </div>
-        <span className="demo-data-badge">
-          <Icon name="info" width={14} height={14} />
-          <span>Datos ficticios de demostración</span>
-        </span>
+        {!isApiMode() && (
+          <span className="demo-data-badge">
+            <Icon name="info" width={14} height={14} />
+            <span>Datos de demostración</span>
+          </span>
+        )}
       </header>
 
       <div className="responsive-table-wrap">

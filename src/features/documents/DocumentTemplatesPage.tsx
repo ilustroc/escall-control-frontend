@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
 import { useAppRouter } from '../../router/RouterContext';
+import { apiFetch, isApiMode } from '../../services/apiConfig';
 import { documentService } from '../../services/documentService';
 import type {
   DocumentGenStatus,
@@ -19,8 +20,17 @@ import {
 } from '../../utils/documentEngine';
 import { formatDatePE } from '../../utils/formatters';
 import type { Session } from '../auth/demoAuth';
-import { MOCK_CLIENTS } from '../clients/mocks/clients.mock';
 import { formatMoneyOrEmpty } from '../clients/services/clientsService';
+
+interface TemplateClientOption {
+  id: string;
+  documentNumber: string;
+  fullName: string;
+  portfolio: string;
+  operationCode: string;
+  advisorName: string;
+  reportedDebt: number | null;
+}
 
 const TEMPLATE_TYPES: DocumentTemplateType[] = [
   'Reporte ejecutivo',
@@ -65,8 +75,37 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
   const [versionModalTpl, setVersionModalTpl] = useState<DocumentTemplateRecord | null>(null);
 
   const [genTpl, setGenTpl] = useState<DocumentTemplateRecord | null>(null);
-  const [selectedClientId, setSelectedClientId] = useState<string>(MOCK_CLIENTS[0]?.id ?? '');
+  const [clientOptions, setClientOptions] = useState<TemplateClientOption[]>([]);
+  const [selectedClientId, setSelectedClientId] = useState<string>('');
   const [genStatus, setGenStatus] = useState<DocumentGenStatus>('Pendiente');
+
+  useEffect(() => {
+    if (!genTpl || !isApiMode()) return;
+    let active = true;
+    void apiFetch<{ data: Array<Record<string, unknown>> }>('/api/clients?per_page=30')
+      .then((res) => {
+        if (!active) return;
+        const mapped: TemplateClientOption[] = (res.data ?? []).map((c) => ({
+          id: String(c.id ?? ''),
+          documentNumber: String(c.documentNumber ?? '—'),
+          fullName: String(c.fullName ?? 'Sin información'),
+          portfolio: String(c.portfolio ?? 'Sin cartera'),
+          operationCode: String(c.primaryOperationCode ?? 'Sin información'),
+          advisorName: String(c.assignedAdvisorName ?? 'Sin asignar'),
+          reportedDebt: c.reportedTotalDebt !== null && c.reportedTotalDebt !== undefined ? Number(c.reportedTotalDebt) : null,
+        }));
+        setClientOptions(mapped);
+        if (mapped[0] && !selectedClientId) {
+          setSelectedClientId(mapped[0].id);
+        }
+      })
+      .catch(() => {
+        if (active) setClientOptions([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [genTpl, selectedClientId]);
   const [genError, setGenError] = useState('');
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [lastPdfBlob, setLastPdfBlob] = useState<Blob | null>(null);
@@ -234,24 +273,17 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
   };
 
   const buildVariablesForClient = (clientId: string): Record<string, string> => {
-    const client = MOCK_CLIENTS.find((c) => c.id === clientId) ?? MOCK_CLIENTS[0];
-    const firstOp = client.operations[0];
-    const firstPay = client.payments[0];
+    const client = clientOptions.find((c) => c.id === clientId) ?? clientOptions[0];
     const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
     return {
-      '${cliente_nombre}': client.fullName,
-      '${cliente_dni}': client.documentNumber,
-      '${operacion}': firstOp?.operationCode ?? 'Sin información',
-      '${cartera}': client.portfolio ?? 'Sin información',
-      '${asesor}': client.assignedAdvisorName ?? 'Sin información',
-      '${saldo_pendiente}': formatMoneyOrEmpty(
-        client.reportedPendingBalance ?? client.reportedTotalDebt,
-        client.reportedCurrency
-      ),
-      '${monto_pagado}': firstPay
-        ? formatMoneyOrEmpty(firstPay.amount, firstPay.currency)
-        : 'Sin información',
-      '${fecha_pago}': firstPay?.paymentDate ? formatDatePE(firstPay.paymentDate) : 'Sin información',
+      '${cliente_nombre}': client?.fullName ?? 'Sin información',
+      '${cliente_dni}': client?.documentNumber ?? 'Sin información',
+      '${operacion}': client?.operationCode ?? 'Sin información',
+      '${cartera}': client?.portfolio ?? 'Sin información',
+      '${asesor}': client?.advisorName ?? 'Sin información',
+      '${saldo_pendiente}': formatMoneyOrEmpty(client?.reportedDebt ?? null, 'PEN'),
+      '${monto_pagado}': 'Sin información',
+      '${fecha_pago}': 'Sin información',
       '${fecha_generacion}': formatDatePE(nowStr),
       '${usuario_generador}': session.name,
     };
@@ -260,7 +292,11 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
   const handleRunLocalGeneration = async () => {
     if (!genTpl) return;
     setGenError('');
-    const client = MOCK_CLIENTS.find((c) => c.id === selectedClientId) ?? MOCK_CLIENTS[0];
+    const client = clientOptions.find((c) => c.id === selectedClientId) ?? clientOptions[0];
+    if (!client) {
+      setGenError('Seleccione un cliente válido para generar el documento.');
+      return;
+    }
     const vars = buildVariablesForClient(client.id);
     const code = `DOC-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
     setLastDocCode(code);
@@ -311,10 +347,10 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
         status: 'Completado',
         clientId: client.id,
         clientName: client.fullName,
-        operationCode: client.operations[0]?.operationCode,
+        operationCode: client.operationCode,
         errorMessage: null,
         variablesPayload: vars,
-        isDemo: true,
+        isDemo: !isApiMode(),
       };
       addGeneratedDocument(record);
     } catch (err) {
@@ -744,7 +780,10 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
                   value={selectedClientId}
                   onChange={(e) => setSelectedClientId(e.target.value)}
                 >
-                  {MOCK_CLIENTS.map((c) => (
+                  {clientOptions.length === 0 && (
+                    <option value="">Cargando clientes reales...</option>
+                  )}
+                  {clientOptions.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.documentNumber} — {c.fullName} ({c.portfolio})
                     </option>
@@ -766,7 +805,7 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
                 className="btn-secondary-outline"
                 onClick={handleTestILovePdf}
               >
-                <span>Conversión iLovePDF (Sin configurar)</span>
+                <span>Convertir vía iLovePDF</span>
               </button>
             </div>
 

@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react';
-import { SimpleBarChart, SimpleLineChart } from '../../components/Charts';
+import { SimpleBarChart } from '../../components/Charts';
 import { useDemoStore } from '../../context/DemoStoreContext';
-import { DEMO_PORTFOLIOS } from '../../mocks/centralDemoData';
 import type { AdvisorPerformanceRecord } from '../../types/domain';
 import { formatMoneyOrEmpty } from '../clients/services/clientsService';
 
 export function AdvisorPerformancePage() {
-  const { advisors } = useDemoStore();
+  const { advisors, portfolios, storeError, reloadStore } = useDemoStore();
   const [portfolioFilter, setPortfolioFilter] = useState<string>('ALL');
   const [advisorFilter, setAdvisorFilter] = useState<string>('ALL');
-  const [dateRange, setDateRange] = useState<'7d' | '30d' | '90d'>('30d');
   const [selectedAdvisor, setSelectedAdvisor] = useState<AdvisorPerformanceRecord | null>(
     advisors[0] ?? null
   );
@@ -33,13 +31,20 @@ export function AdvisorPerformancePage() {
       ? selectedAdvisor
       : filteredAdvisors[0] ?? null;
 
-  const mult = dateRange === '7d' ? 0.5 : dateRange === '90d' ? 1.4 : 1;
-
   return (
     <div className="module-page">
       <header className="module-page-header">
         <h1 className="module-page-title">Rendimiento de asesores</h1>
       </header>
+
+      {storeError && (
+        <div className="inline-feedback inline-feedback--error" role="alert">
+          <span>{storeError}</span>
+          <button type="button" className="btn-secondary-outline" onClick={reloadStore}>
+            Reintentar
+          </button>
+        </div>
+      )}
 
       <section className="module-toolbar-card" aria-label="Filtros de rendimiento">
         <div className="toolbar-filters-row">
@@ -50,9 +55,9 @@ export function AdvisorPerformancePage() {
               onChange={(e) => setPortfolioFilter(e.target.value)}
             >
               <option value="ALL">Todas las carteras</option>
-              {DEMO_PORTFOLIOS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {portfolios.map((p) => (
+                <option key={p.id} value={p.name}>
+                  {p.name}
                 </option>
               ))}
             </select>
@@ -72,37 +77,31 @@ export function AdvisorPerformancePage() {
               ))}
             </select>
           </label>
-
-          <label className="filter-field">
-            <span>Periodo</span>
-            <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value as '7d' | '30d' | '90d')}
-            >
-              <option value="7d">Últimos 7 días</option>
-              <option value="30d">Últimos 30 días</option>
-              <option value="90d">Últimos 90 días</option>
-            </select>
-          </label>
         </div>
       </section>
 
       <div className="charts-grid-2">
         <SimpleBarChart
           title="Gestiones por asesor"
-          data={filteredAdvisors.map((a) => ({
+          data={filteredAdvisors.slice(0, 10).map((a) => ({
             label: a.advisorName,
-            value: Math.max(1, Math.round(a.interactionsCount * mult)),
+            value: a.interactionsCount,
           }))}
           ariaDescription="Gráfico de barras comparativo de gestiones realizadas por asesor."
         />
-        <SimpleLineChart
-          title={`Tendencia semanal — ${activeDetail?.advisorName ?? 'Equipo'}`}
-          labels={['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6']}
-          values={(activeDetail?.weeklyTrendDemo ?? [10, 14, 13, 18, 17, 21]).map((v) =>
-            Math.round(v * mult)
-          )}
-          ariaDescription="Gráfico de tendencia temporal del asesor seleccionado."
+        <SimpleBarChart
+          title={`Indicadores — ${activeDetail?.advisorName ?? 'Sin selección'}`}
+          data={
+            activeDetail
+              ? [
+                  { label: 'Gestionados', value: activeDetail.managedClients, color: '#2563eb' },
+                  { label: 'Contactos efectivos', value: activeDetail.directContacts, color: '#0ea5e9' },
+                  { label: 'Promesas', value: activeDetail.promisesCount, color: '#7c3aed' },
+                  { label: 'Pagos', value: activeDetail.paymentsCount, color: '#059669' },
+                ]
+              : []
+          }
+          ariaDescription="Gráfico de barras de indicadores reales del asesor seleccionado."
         />
       </div>
 

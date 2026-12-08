@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   MetricKpiCard,
   SimpleBarChart,
@@ -7,180 +7,239 @@ import {
 } from '../../components/Charts';
 import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
-import { DEMO_PORTFOLIOS } from '../../mocks/centralDemoData';
 import { useAppRouter } from '../../router/RouterContext';
-import { formatDatePE } from '../../utils/formatters';
+import { apiFetch } from '../../services/apiConfig';
 import type { Session } from '../auth/demoAuth';
-import { MOCK_CLIENTS } from '../clients/mocks/clients.mock';
 import { formatMoneyOrEmpty } from '../clients/services/clientsService';
 
-export interface DashboardPageProps {
-  session: Session;
+interface PortfolioComparisonRow {
+  id: string;
+  name: string;
+  fullName: string;
+  asignados: number;
+  clientes: number;
+  cuentas: number;
+  deuda: number;
+  gestiones: number;
+  gestionados: number;
+  promesas: number;
+  cobertura: number;
+  estado: string;
 }
 
-function formatSpanishDate(date: Date): string {
-  const formatted = new Intl.DateTimeFormat('es-PE', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
-
-  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+interface TypificationRow {
+  code: string;
+  label: string;
+  contactType: string;
+  weight: number | null;
+  count: number;
 }
 
-function extractFirstName(session: Session): string {
-  if (session.firstName?.trim()) return session.firstName.trim();
-  const token = session.name.trim().split(/\s+/)[0];
-  return token || 'Usuario';
+interface PromiseStatusRow {
+  status: string;
+  count: number;
+  amount: number;
 }
 
-export function DashboardPage({ session }: DashboardPageProps) {
-  const firstName = extractFirstName(session);
-  const formattedDate = useMemo(() => formatSpanishDate(new Date()), []);
-  const { interactions, promises, payments, alerts, advisors } = useDemoStore();
+interface MonthlyPaymentRow {
+  month: string;
+  count: number;
+  amount: number;
+}
+
+interface AdvisorRankingRow {
+  advisorId: string;
+  advisorName: string;
+  interactionsCount: number;
+  effectiveCount: number;
+  contactabilityPercent: number;
+}
+
+interface AvailablePeriodOption {
+  id: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+}
+
+interface DashboardKpisResponse {
+  selectedPeriod: string | null;
+  periodNotFound?: boolean;
+  availablePeriods: AvailablePeriodOption[];
+  totalRegisteredClients: number;
+  totalAssignedCustomers: number;
+  totalAssignedAccounts: number;
+  totalDebtAssigned: number;
+  managedCustomers: number;
+  unmanagedCustomers: number;
+  totalInteractions: number;
+  coveragePercent: number;
+  intensity: number;
+  contactabilityPercent: number;
+  contactabilityFormula?: string;
+  effectiveContactCount: number;
+  nonEffectiveContactCount: number;
+  noContactCount: number;
+  pdpCount: number;
+  pdpTotalAmount: number;
+  pdpCompliedCount: number;
+  pdpCompliedAmount: number;
+  pdpComplianceRate: number;
+  paymentsCount: number;
+  customersWithPayment: number;
+  totalPaidAmount: number;
+  reconciledPaymentsCount: number;
+  reconciledPaymentsAmount: number;
+  portfolioComparison: PortfolioComparisonRow[];
+  dailyEvolution: Array<{ date: string; count: number }>;
+  monthlyEvolution: Array<{ month: string; count: number }>;
+  typificationDistribution: TypificationRow[];
+  promiseStatusDistribution: PromiseStatusRow[];
+  monthlyPayments: MonthlyPaymentRow[];
+  advisorRanking: AdvisorRankingRow[];
+}
+
+const fmtInt = (val: number) =>
+  Number.isFinite(val) ? val.toLocaleString('es-PE') : '0';
+
+const fmtPct = (val: number) =>
+  Number.isFinite(val) ? `${val.toFixed(1)}%` : '0.0%';
+
+const PROMISE_STATUS_COLORS: Record<string, string> = {
+  cumplida: '#059669',
+  pendiente: '#2563eb',
+  vencida: '#d97706',
+  incumplida: '#dc2626',
+  parcial: '#0284c7',
+  cancelada: '#64748b',
+};
+
+export function DashboardPage({ session }: { session: Session }) {
+  const { portfolios, advisors } = useDemoStore();
   const { navigate } = useAppRouter();
 
-  const [dateRange, setDateRange] = useState<'7d' | '30d' | '90d'>('30d');
+  const [periodFilter, setPeriodFilter] = useState<string>('');
   const [portfolioFilter, setPortfolioFilter] = useState<string>('ALL');
   const [advisorFilter, setAdvisorFilter] = useState<string>(
     session.role === 'Asesor' && session.advisorId ? session.advisorId : 'ALL'
   );
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
 
-  const effectiveAdvisor =
-    session.role === 'Asesor' && session.advisorId
-      ? session.advisorId
-      : advisorFilter;
+  const [data, setData] = useState<DashboardKpisResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredClients = useMemo(
-    () =>
-      MOCK_CLIENTS.filter((c) => {
-        if (portfolioFilter !== 'ALL' && c.portfolio !== portfolioFilter) return false;
-        if (effectiveAdvisor !== 'ALL' && c.assignedAdvisorId !== effectiveAdvisor) return false;
-        return true;
-      }),
-    [portfolioFilter, effectiveAdvisor]
-  );
+  const loadKpis = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (periodFilter) params.set('period', periodFilter);
+      if (portfolioFilter !== 'ALL') params.set('portfolio_id', portfolioFilter);
+      if (advisorFilter !== 'ALL' && session.role !== 'Asesor') {
+        params.set('advisor_id', advisorFilter);
+      }
+      if (dateFrom) params.set('from', dateFrom);
+      if (dateTo) params.set('to', dateTo);
 
-  const filteredInteractions = useMemo(
-    () =>
-      interactions.filter((i) => {
-        if (portfolioFilter !== 'ALL' && i.portfolio !== portfolioFilter) return false;
-        if (effectiveAdvisor !== 'ALL' && i.advisorId !== effectiveAdvisor) return false;
-        return true;
-      }),
-    [interactions, portfolioFilter, effectiveAdvisor]
-  );
+      const qs = params.toString();
+      const res = await apiFetch<{ data: DashboardKpisResponse }>(
+        `/api/dashboard/kpis${qs ? `?${qs}` : ''}`
+      );
+      const payload = res.data;
+      setData(payload);
+      if (!periodFilter && payload.selectedPeriod) {
+        setPeriodFilter(payload.selectedPeriod);
+      }
+    } catch (err) {
+      setData(null);
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudieron cargar los indicadores del dashboard desde el servidor.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [periodFilter, portfolioFilter, advisorFilter, dateFrom, dateTo, session.role]);
 
-  const filteredPromises = useMemo(
-    () =>
-      promises.filter((p) => {
-        if (portfolioFilter !== 'ALL' && p.portfolio !== portfolioFilter) return false;
-        if (effectiveAdvisor !== 'ALL' && p.advisorId !== effectiveAdvisor) return false;
-        return true;
-      }),
-    [promises, portfolioFilter, effectiveAdvisor]
-  );
+  useEffect(() => {
+    void loadKpis();
+  }, [loadKpis]);
 
-  const filteredPayments = useMemo(
-    () =>
-      payments.filter((p) => {
-        if (portfolioFilter !== 'ALL' && p.portfolio !== portfolioFilter) return false;
-        if (effectiveAdvisor !== 'ALL' && p.advisorId !== effectiveAdvisor) return false;
-        return true;
-      }),
-    [payments, portfolioFilter, effectiveAdvisor]
-  );
+  const handleResetFilters = () => {
+    setPeriodFilter('');
+    setPortfolioFilter('ALL');
+    setAdvisorFilter(session.role === 'Asesor' && session.advisorId ? session.advisorId : 'ALL');
+    setDateFrom('');
+    setDateTo('');
+  };
 
-  const managedClientsCount = filteredClients.filter(
-    (c) => c.interactions.length > 0
-  ).length;
-  const totalCollected = filteredPayments.reduce((acc, p) => acc + p.amount, 0);
-  const activeAlertsCount = alerts.filter((a) => a.status === 'Activa').length;
+  const contactItems = data
+    ? [
+        { label: 'CONTACTO EFECTIVO', value: data.effectiveContactCount, color: '#059669' },
+        { label: 'CONTACTO NO EFECTIVO', value: data.nonEffectiveContactCount, color: '#d97706' },
+        { label: 'NO CONTACTO', value: data.noContactCount, color: '#64748b' },
+      ]
+    : [];
 
-  const rangeMultiplier = dateRange === '7d' ? 0.6 : dateRange === '90d' ? 1.35 : 1;
-
-  const barData = useMemo(
-    () =>
-      DEMO_PORTFOLIOS.map((port) => ({
-        label: port,
-        value: MOCK_CLIENTS.filter(
-          (c) =>
-            c.portfolio === port &&
-            (effectiveAdvisor === 'ALL' || c.assignedAdvisorId === effectiveAdvisor)
-        ).length,
-      })),
-    [effectiveAdvisor]
-  );
-
-  const promiseDistribution = useMemo(() => {
-    const counts = {
-      Pendiente: filteredPromises.filter((p) => p.status === 'Pendiente').length,
-      Cumplida: filteredPromises.filter((p) => p.status === 'Cumplida').length,
-      Vencida: filteredPromises.filter((p) => p.status === 'Vencida').length,
-      Incumplida: filteredPromises.filter((p) => p.status === 'Incumplida').length,
-    };
-    return [
-      { label: 'Pendiente', value: counts.Pendiente, color: '#0035C8' },
-      { label: 'Cumplida', value: counts.Cumplida, color: '#15803D' },
-      { label: 'Vencida', value: counts.Vencida, color: '#B45309' },
-      { label: 'Incumplida', value: counts.Incumplida, color: '#DC2626' },
-    ];
-  }, [filteredPromises]);
+  const promiseStatusItems = (data?.promiseStatusDistribution ?? []).map((row) => ({
+    label: row.status.toUpperCase(),
+    value: row.count,
+    color: PROMISE_STATUS_COLORS[row.status.toLowerCase()] ?? '#475569',
+  }));
 
   return (
-    <div className="dashboard-page">
-      <section className="welcome-hero-card welcome-hero-card--compact" aria-labelledby="dashboard-greeting-title">
-        <div className="welcome-hero-decor" aria-hidden="true">
-          <span className="welcome-orb welcome-orb--primary" />
-          <span className="welcome-orb welcome-orb--sky" />
-          <span className="welcome-orb welcome-orb--soft" />
+    <div className="module-page dashboard-page">
+      <header className="module-page-header">
+        <div>
+          <h1 className="module-page-title">Dashboard</h1>
+          {data?.selectedPeriod && (
+            <p className="module-page-subtitle">
+              Periodo activo: <strong>{data.selectedPeriod}</strong>
+              {data.periodNotFound ? ' (sin asignaciones registradas para el periodo solicitado)' : ''}
+            </p>
+          )}
         </div>
 
-        <div className="welcome-hero-content">
-          <div className="welcome-meta-row">
-            <span className="welcome-date-pill">
-              <Icon name="calendar" width={14} height={14} />
-              <span>{formattedDate}</span>
-            </span>
-
-            <span className="welcome-role-pill">
-              <Icon name="shield" width={14} height={14} />
-              <span>{session.role}</span>
-            </span>
-          </div>
-
-          <div className="welcome-title-row">
-            <div>
-              <h1 id="dashboard-greeting-title" className="welcome-greeting-title">
-                ¡Hola, <span className="welcome-greeting-name">{firstName}</span>!
-              </h1>
-              <p className="welcome-greeting-lead">Bienvenido a ESCALL Control.</p>
-            </div>
-
-            <button
-              type="button"
-              className="btn-secondary-outline"
-              onClick={() => navigate('/alertas')}
-            >
-              <Icon name="bell" width={15} height={15} />
-              <span>Alertas activas ({activeAlertsCount})</span>
-            </button>
-          </div>
+        <div className="module-header-actions">
+          <button
+            type="button"
+            className="btn-secondary-outline"
+            onClick={() => void loadKpis()}
+            disabled={loading}
+          >
+            <Icon name="refresh" width={16} height={16} />
+            <span>Actualizar</span>
+          </button>
+          <button
+            type="button"
+            className="btn-primary-action"
+            onClick={() => navigate('/clientes')}
+          >
+            <Icon name="search" width={16} height={16} />
+            <span>Consultar clientes</span>
+          </button>
         </div>
-      </section>
+      </header>
 
       <section className="module-toolbar-card" aria-label="Filtros del dashboard">
         <div className="toolbar-filters-row">
           <label className="filter-field">
             <span>Periodo</span>
             <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value as '7d' | '30d' | '90d')}
+              value={periodFilter}
+              onChange={(e) => setPeriodFilter(e.target.value)}
             >
-              <option value="7d">Últimos 7 días</option>
-              <option value="30d">Últimos 30 días</option>
-              <option value="90d">Últimos 90 días</option>
+              {!data?.availablePeriods?.length && (
+                <option value="">Último periodo activo</option>
+              )}
+              {(data?.availablePeriods ?? []).map((p) => (
+                <option key={p.id || p.code} value={p.code}>
+                  {p.name ? `${p.code} — ${p.name}` : p.code}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -191,9 +250,9 @@ export function DashboardPage({ session }: DashboardPageProps) {
               onChange={(e) => setPortfolioFilter(e.target.value)}
             >
               <option value="ALL">Todas las carteras</option>
-              {DEMO_PORTFOLIOS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {portfolios.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
                 </option>
               ))}
             </select>
@@ -215,153 +274,324 @@ export function DashboardPage({ session }: DashboardPageProps) {
               </select>
             </label>
           )}
+
+          <label className="filter-field">
+            <span>Desde</span>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+            />
+          </label>
+
+          <label className="filter-field">
+            <span>Hasta</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+            />
+          </label>
+
+          <div className="filter-field filter-field--actions">
+            <span>Acciones</span>
+            <button
+              type="button"
+              className="btn-secondary-outline"
+              onClick={handleResetFilters}
+            >
+              Limpiar
+            </button>
+          </div>
         </div>
       </section>
 
-      <section className="indicators-section" aria-label="Indicadores operativos">
-        <div className="kpi-grid-4">
-          <MetricKpiCard
-            label="Clientes asignados"
-            value={filteredClients.length}
-            sublabel="En cartera filtrada"
-            icon={<Icon name="users" width={18} height={18} />}
-            tone="blue"
-          />
-          <MetricKpiCard
-            label="Clientes gestionados"
-            value={managedClientsCount}
-            sublabel="Con gestión registrada"
-            icon={<Icon name="clipboardList" width={18} height={18} />}
-            tone="violet"
-          />
-          <MetricKpiCard
-            label="Cobertura"
-            value={`${Math.round((managedClientsCount / Math.max(1, filteredClients.length)) * 100)}%`}
-            sublabel="Gestionados / asignados"
-            icon={<Icon name="target" width={18} height={18} />}
-            tone="teal"
-          />
-          <MetricKpiCard
-            label="Intensidad"
-            value={(filteredInteractions.length / Math.max(1, managedClientsCount)).toFixed(1)}
-            sublabel="Gestiones por cliente"
-            icon={<Icon name="activity" width={18} height={18} />}
-            tone="blue"
-          />
-          <MetricKpiCard
-            label="Contactabilidad"
-            value={`${Math.round(
-              (filteredInteractions.filter((i) => i.classification === 'Contacto directo').length /
-                Math.max(1, filteredInteractions.length)) *
-                100
-            )}%`}
-            sublabel="Contacto directo"
-            icon={<Icon name="phone" width={18} height={18} />}
-            tone="violet"
-          />
-          <MetricKpiCard
-            label="Promesas de pago"
-            value={filteredPromises.length}
-            sublabel="En seguimiento"
-            icon={<Icon name="calendar" width={18} height={18} />}
-            tone="amber"
-          />
-          <MetricKpiCard
-            label="Recaudación"
-            value={formatMoneyOrEmpty(totalCollected, 'PEN')}
-            sublabel={`${filteredPayments.length} pagos registrados`}
-            icon={<Icon name="wallet" width={18} height={18} />}
-            tone="green"
-          />
-          <MetricKpiCard
-            label="Cumplimiento"
-            value="Sin meta"
-            sublabel="Meta mensual sin configurar"
-            icon={<Icon name="trendingUp" width={18} height={18} />}
-            tone="teal"
-          />
-        </div>
-      </section>
+      {error && (
+        <section className="module-card dashboard-error-card" role="alert">
+          <div className="inline-feedback inline-feedback--error">
+            <Icon name="alertTriangle" width={18} height={18} />
+            <div className="dashboard-error-body">
+              <strong>No se pudieron obtener los datos reales del dashboard</strong>
+              <p>{error}</p>
+            </div>
+            <button
+              type="button"
+              className="btn-primary-action"
+              onClick={() => void loadKpis()}
+            >
+              Reintentar
+            </button>
+          </div>
+        </section>
+      )}
 
-      <section className="charts-grid-3" aria-label="Gráficos operativos">
-        <SimpleBarChart
-          title="Clientes por cartera"
-          data={barData}
-          ariaDescription="Gráfico de barras de clientes distribuidos por cartera."
-        />
-        <SimpleLineChart
-          title="Gestiones por semana"
-          labels={['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6']}
-          values={[12, 16, 15, 22, 19, 25].map((v) => Math.round(v * rangeMultiplier))}
-          ariaDescription="Gráfico de líneas de evolución semanal de gestiones."
-        />
-        <SimpleDistributionChart
-          title="Estado de promesas"
-          items={promiseDistribution}
-          ariaDescription="Distribución porcentual de promesas pendientes, cumplidas, vencidas e incumplidas."
-        />
-      </section>
+      {loading && !data && !error && (
+        <section
+          className="module-kpi-grid"
+          aria-label="Cargando indicadores del dashboard"
+          aria-busy="true"
+        >
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div key={idx} className="module-kpi-card kpi-skeleton-card">
+              <div className="skeleton-line skeleton-line--sm" />
+              <div className="skeleton-line skeleton-line--lg" />
+              <div className="skeleton-line skeleton-line--md" />
+            </div>
+          ))}
+        </section>
+      )}
 
-      <section className="module-card" aria-labelledby="recent-activity-title">
-        <div className="module-card-header">
-          <h2 id="recent-activity-title" className="module-card-title">
-            Últimas gestiones
-          </h2>
-          <button
-            type="button"
-            className="btn-secondary-outline"
-            onClick={() => navigate('/gestiones')}
-          >
-            Ver todas
-          </button>
-        </div>
+      {data && !error && (
+        <>
+          <section className="module-kpi-grid" aria-label="Indicadores principales de operación">
+            <MetricKpiCard
+              label="Clientes registrados"
+              value={fmtInt(data.totalRegisteredClients)}
+              sublabel="Base total de titulares en BD"
+              icon={<Icon name="users" width={18} height={18} />}
+              tone="blue"
+            />
+            <MetricKpiCard
+              label="Clientes asignados"
+              value={fmtInt(data.totalAssignedCustomers)}
+              sublabel={`Periodo ${data.selectedPeriod ?? 'actual'}`}
+              icon={<Icon name="users" width={18} height={18} />}
+              tone="teal"
+            />
+            <MetricKpiCard
+              label="Cuentas asignadas"
+              value={fmtInt(data.totalAssignedAccounts)}
+              sublabel="Operaciones activas en periodo"
+              icon={<Icon name="fileText" width={18} height={18} />}
+              tone="blue"
+            />
+            <MetricKpiCard
+              label="Clientes gestionados"
+              value={fmtInt(data.managedCustomers)}
+              sublabel={`Cobertura: ${fmtPct(data.coveragePercent)}`}
+              icon={<Icon name="target" width={18} height={18} />}
+              tone="green"
+            />
+            <MetricKpiCard
+              label="Gestiones realizadas"
+              value={fmtInt(data.totalInteractions)}
+              sublabel={`Intensidad: ${data.intensity.toFixed(2)} por asignado`}
+              icon={<Icon name="activity" width={18} height={18} />}
+              tone="violet"
+            />
+            <MetricKpiCard
+              label="Contactabilidad"
+              value={fmtPct(data.contactabilityPercent)}
+              sublabel={`${fmtInt(data.effectiveContactCount)} contactos efectivos`}
+              icon={<Icon name="phone" width={18} height={18} />}
+              tone="teal"
+            />
+            <MetricKpiCard
+              label="Promesas de pago"
+              value={fmtInt(data.pdpCount)}
+              sublabel={`Comprometido: ${formatMoneyOrEmpty(data.pdpTotalAmount, 'PEN')}`}
+              icon={<Icon name="calendar" width={18} height={18} />}
+              tone="amber"
+            />
+            <MetricKpiCard
+              label="Recaudación real"
+              value={formatMoneyOrEmpty(data.totalPaidAmount, 'PEN')}
+              sublabel={`${fmtInt(data.paymentsCount)} pago(s) registrados`}
+              icon={<Icon name="creditCard" width={18} height={18} />}
+              tone="green"
+            />
+            <MetricKpiCard
+              label="Deuda asignada"
+              value={formatMoneyOrEmpty(data.totalDebtAssigned, 'PEN')}
+              sublabel="Saldo total del periodo filtrado"
+              icon={<Icon name="barChart" width={18} height={18} />}
+              tone="blue"
+            />
+            <MetricKpiCard
+              label="Sin gestionar"
+              value={fmtInt(data.unmanagedCustomers)}
+              sublabel="Asignados pendientes en periodo"
+              icon={<Icon name="alertTriangle" width={18} height={18} />}
+              tone={data.unmanagedCustomers > 0 ? 'amber' : 'teal'}
+            />
+          </section>
 
-        <div className="table-scroll-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Fecha y hora</th>
-                <th>DNI</th>
-                <th>Cliente</th>
-                <th>Operación</th>
-                <th>Tipificación</th>
-                <th>Resultado</th>
-                <th>Acción</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredInteractions.slice(0, 5).map((item) => (
-                <tr key={item.id}>
-                  <td className="mono-cell">{formatDatePE(`${item.date} ${item.time}`)}</td>
-                  <td className="mono-cell">{item.clientDni}</td>
-                  <td>{item.clientName}</td>
-                  <td className="mono-cell">{item.operationCode}</td>
-                  <td>
-                    <span className="status-pill status-pill--info">{item.classification}</span>
-                  </td>
-                  <td>{item.result}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="table-action-link"
-                      onClick={() => navigate(`/clientes/${item.clientId}`)}
-                    >
-                      Ver cliente
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {filteredInteractions.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="table-empty-cell">
-                    No existen gestiones para los filtros seleccionados.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+          <section className="charts-grid-3" aria-label="Gráficos operativos principales">
+            <SimpleBarChart
+              title="Clientes asignados por cartera"
+              data={data.portfolioComparison.map((p) => ({
+                label: p.name,
+                value: p.clientes,
+              }))}
+              ariaDescription="Distribución real de clientes asignados por cartera en el periodo activo."
+            />
+            <SimpleDistributionChart
+              title="Distribución de contactabilidad"
+              items={contactItems}
+              ariaDescription="Proporción real de contacto efectivo, contacto no efectivo y no contacto."
+            />
+            <SimpleLineChart
+              title="Evolución diaria de gestiones"
+              labels={data.dailyEvolution.map((d) => d.date.slice(5))}
+              values={data.dailyEvolution.map((d) => d.count)}
+              ariaDescription="Serie temporal real de gestiones diarias en el periodo seleccionado."
+            />
+          </section>
+
+          <section className="charts-grid-3" aria-label="Analítica complementaria">
+            <SimpleLineChart
+              title="Evolución mensual de gestiones"
+              labels={data.monthlyEvolution.map((m) => m.month)}
+              values={data.monthlyEvolution.map((m) => m.count)}
+              ariaDescription="Evolución mensual real de volumen de gestiones."
+            />
+            <SimpleBarChart
+              title="Principales tipificaciones"
+              data={data.typificationDistribution.slice(0, 8).map((t) => ({
+                label: t.label || t.code,
+                value: t.count,
+                color:
+                  t.contactType === 'CONTACTO EFECTIVO'
+                    ? '#059669'
+                    : t.contactType === 'CONTACTO NO EFECTIVO'
+                    ? '#d97706'
+                    : '#64748b',
+              }))}
+              ariaDescription="Distribución real de las principales tipificaciones registradas."
+            />
+            <SimpleDistributionChart
+              title="Estado de promesas de pago"
+              items={promiseStatusItems}
+              ariaDescription="Distribución real del estado de promesas de pago."
+            />
+          </section>
+
+          {data.monthlyPayments.length > 0 && (
+            <section className="charts-grid-2" aria-label="Recaudación mensual">
+              <SimpleBarChart
+                title="Pagos registrados por mes (cantidad)"
+                data={data.monthlyPayments.map((m) => ({
+                  label: m.month,
+                  value: m.count,
+                  color: '#059669',
+                }))}
+                ariaDescription="Cantidad real de pagos registrados por mes."
+              />
+              <SimpleBarChart
+                title="Recaudación mensual (S/)"
+                data={data.monthlyPayments.map((m) => ({
+                  label: m.month,
+                  value: Math.round(m.amount),
+                  color: '#0284c7',
+                }))}
+                ariaDescription="Monto real recaudado por mes en soles."
+              />
+            </section>
+          )}
+
+          <section className="module-card" aria-labelledby="portfolio-comparison-title">
+            <div className="module-card-header">
+              <h2 id="portfolio-comparison-title" className="module-card-title">
+                Comparativa por cartera ({data.portfolioComparison.length})
+              </h2>
+            </div>
+            <div className="table-scroll-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Cartera</th>
+                    <th>Clientes asignados</th>
+                    <th>Cuentas</th>
+                    <th>Gestionados</th>
+                    <th>Cobertura</th>
+                    <th>Gestiones</th>
+                    <th>Promesas</th>
+                    <th>Deuda asignada</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.portfolioComparison.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        <strong>{row.name}</strong>
+                      </td>
+                      <td>{fmtInt(row.clientes)}</td>
+                      <td>{fmtInt(row.cuentas)}</td>
+                      <td>{fmtInt(row.gestionados)}</td>
+                      <td>
+                        <span className="status-pill status-pill--info">
+                          {fmtPct(row.cobertura)}
+                        </span>
+                      </td>
+                      <td>{fmtInt(row.gestiones)}</td>
+                      <td>{fmtInt(row.promesas)}</td>
+                      <td>{formatMoneyOrEmpty(row.deuda, 'PEN')}</td>
+                      <td>
+                        <span className="status-pill status-pill--neutral">
+                          {row.estado}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                  {data.portfolioComparison.length === 0 && (
+                    <tr>
+                      <td colSpan={9} className="table-empty-cell">
+                        Sin carteras con datos para los filtros seleccionados.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {data.advisorRanking.length > 0 && (
+            <section className="module-card" aria-labelledby="advisor-ranking-title">
+              <div className="module-card-header">
+                <h2 id="advisor-ranking-title" className="module-card-title">
+                  Ranking de asesores identificados ({data.advisorRanking.length})
+                </h2>
+                <button
+                  type="button"
+                  className="btn-link-inline"
+                  onClick={() => navigate('/rendimiento-asesores')}
+                >
+                  Ver rendimiento completo
+                </button>
+              </div>
+              <div className="table-scroll-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Asesor</th>
+                      <th>Gestiones</th>
+                      <th>Contactos efectivos</th>
+                      <th>Contactabilidad</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.advisorRanking.map((adv) => (
+                      <tr key={adv.advisorId}>
+                        <td>
+                          <strong>{adv.advisorName}</strong>
+                        </td>
+                        <td>{fmtInt(adv.interactionsCount)}</td>
+                        <td>{fmtInt(adv.effectiveCount)}</td>
+                        <td>
+                          <span className="status-pill status-pill--info">
+                            {fmtPct(adv.contactabilityPercent)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </>
+      )}
     </div>
   );
 }

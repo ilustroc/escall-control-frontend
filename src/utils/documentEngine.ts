@@ -5,7 +5,7 @@ export const DYNAMIC_TEMPLATE_VARIABLES = [
   { token: '${cliente_nombre}', label: 'Nombre completo del cliente', example: 'VALVERDE TORRES CARLOS ALBERTO' },
   { token: '${cliente_dni}', label: 'DNI del cliente', example: '90000001' },
   { token: '${operacion}', label: 'Código de operación', example: 'DEMO-OP-00101' },
-  { token: '${cartera}', label: 'Cartera asignada', example: 'CARTERA DEMO A' },
+  { token: '${cartera}', label: 'Cartera asignada', example: 'KP INVEST' },
   { token: '${asesor}', label: 'Asesor responsable', example: 'Asesor Demo 01 (Asignado)' },
   { token: '${saldo_pendiente}', label: 'Saldo pendiente reportado', example: 'S/ 12,150.50' },
   { token: '${monto_pagado}', label: 'Monto de pago registrado', example: 'S/ 450.00' },
@@ -195,7 +195,7 @@ export function generateLocalPdfBlob(params: {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.text(
-    'MODO DEMOSTRATIVO LOCAL — Generado con jsPDF usando datos ficticios (no proviene de iLovePDF API).',
+    'Documento generado desde ESCALL Control.',
     20,
     43.5
   );
@@ -288,7 +288,7 @@ export function generateLocalPdfBlob(params: {
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    'ESCALL Control · Prototipo Académico IHM · Datos sintéticos de demostración',
+    'ESCALL Control · Plataforma Operativa de Cobranzas',
     16,
     286
   );

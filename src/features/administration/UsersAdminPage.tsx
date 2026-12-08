@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
-import { DEMO_PORTFOLIOS } from '../../mocks/centralDemoData';
 import type { AdminUserRecord } from '../../types/domain';
 import { ALL_ROLES } from '../../types/roles';
 import type { UserRole } from '../../types/roles';
@@ -10,7 +9,8 @@ import { formatDatePE } from '../../utils/formatters';
 import type { Session } from '../auth/demoAuth';
 
 export function UsersAdminPage({ session }: { session: Session }) {
-  const { users, userAudit, createUser, updateUser, toggleUserStatus } = useDemoStore();
+  const { users, userAudit, portfolios, createUser, updateUser, toggleUserStatus } = useDemoStore();
+  const portfolioNames = useMemo(() => portfolios.map((p) => p.name), [portfolios]);
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -22,7 +22,7 @@ export function UsersAdminPage({ session }: { session: Session }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<UserRole>('Asesor');
-  const [portfolio, setPortfolio] = useState<string>(DEMO_PORTFOLIOS[0]);
+  const [portfolio, setPortfolio] = useState<string>('Todas las carteras');
   const [formError, setFormError] = useState('');
 
   const filtered = useMemo(() => {
@@ -50,7 +50,7 @@ export function UsersAdminPage({ session }: { session: Session }) {
       setFullName('');
       setEmail('');
       setRole('Asesor');
-      setPortfolio(DEMO_PORTFOLIOS[0]);
+      setPortfolio(portfolioNames[0] ?? 'Todas las carteras');
     }
     setShowModal(true);
   };
@@ -62,7 +62,7 @@ export function UsersAdminPage({ session }: { session: Session }) {
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setFormError('Ingrese un correo electrónico corporativo válido (ficticio).');
+      setFormError('Ingrese un correo electrónico corporativo válido.');
       return;
     }
 
@@ -346,7 +346,7 @@ export function UsersAdminPage({ session }: { session: Session }) {
                     onChange={(e) => setPortfolio(e.target.value)}
                   >
                     <option value="Todas las carteras">Todas las carteras</option>
-                    {DEMO_PORTFOLIOS.map((p) => (
+                    {portfolioNames.map((p) => (
                       <option key={p} value={p}>
                         {p}
                       </option>

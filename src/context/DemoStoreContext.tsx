@@ -43,7 +43,42 @@ import type {
 
 const STORE_KEY = 'escall-control-store-v2';
 
+export interface PortfolioOption {
+  id: string;
+  code: string;
+  name: string;
+}
+
+const LEGACY_MOCK_KEYS = [
+  'escall-control-store-v2',
+  'escall-control-store-v1',
+  'escall-demo-store',
+  'escall-demo-store-v1',
+  'escall-demo-store-v2',
+];
+
+const EMPTY_API_PARAMETERS: SystemParametersState = {
+  organizationName: 'ESCALL Perú',
+  timezone: 'America/Lima',
+  currencyDefault: 'PEN',
+  demoModeBannerVisible: false,
+  portfolios: [],
+  operationalParams: {
+    promiseAlertHoursBefore: 24,
+    maxDailyAttemptsPerClient: null,
+    syncIntervalMinutes: 60,
+    requiresBusinessApproval: false,
+  },
+  documentParams: {
+    defaultFormat: 'PDF',
+    includeDemoWatermark: false,
+    retentionDays: 90,
+    iLovePdfConfigured: true,
+  },
+};
+
 interface PersistedDemoState {
+  portfolios: PortfolioOption[];
   syncJobs: SyncJobRecord[];
   advisors: AdvisorPerformanceRecord[];
   interactions: GlobalInteractionRecord[];
@@ -62,6 +97,11 @@ interface PersistedDemoState {
 
 function createInitialState(): PersistedDemoState {
   return {
+    portfolios: [
+      { id: 'port-1', code: 'CARTERA DEMO A', name: 'CARTERA DEMO A' },
+      { id: 'port-2', code: 'CARTERA DEMO B', name: 'CARTERA DEMO B' },
+      { id: 'port-3', code: 'CARTERA DEMO C', name: 'CARTERA DEMO C' },
+    ],
     syncJobs: INITIAL_SYNC_JOBS,
     advisors: INITIAL_ADVISORS,
     interactions: buildInitialInteractions(),
@@ -95,6 +135,10 @@ function loadPersistedState(): PersistedDemoState {
 }
 
 export interface DemoStoreContextValue extends PersistedDemoState {
+  /** Estado de carga e incidencia de red en modo API */
+  storeLoading: boolean;
+  storeError: string | null;
+  reloadStore: () => void;
   // Alerts
   acknowledgeAlert: (alertId: string, actorName: string) => void;
   // Notifications
@@ -137,9 +181,14 @@ export function DemoStoreProvider({
   children: ReactNode;
   isAuthenticated?: boolean;
 }) {
+  const [storeLoading, setStoreLoading] = useState<boolean>(isApiMode());
+  const [storeError, setStoreError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
   const [state, setState] = useState<PersistedDemoState>(() =>
     isApiMode()
       ? {
+          portfolios: [],
           syncJobs: [],
           advisors: [],
           interactions: [],
@@ -153,18 +202,38 @@ export function DemoStoreProvider({
           userAudit: [],
           templates: [],
           generatedDocuments: [],
-          parameters: INITIAL_SYSTEM_PARAMETERS,
+          parameters: EMPTY_API_PARAMETERS,
         }
       : loadPersistedState()
   );
 
+  // Limpiar cualquier clave heredada de mocks en localStorage cuando se opera contra la API real
+  useEffect(() => {
+    if (!isApiMode()) return;
+    try {
+      LEGACY_MOCK_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  }, []);
+
+  const reloadStore = useCallback(() => {
+    setReloadNonce((n) => n + 1);
+  }, []);
+
   // Hidratación real desde el backend Laravel cuando VITE_APP_DATA_MODE=api
   useEffect(() => {
-    if (!isApiMode() || !isAuthenticated) return;
+    if (!isApiMode() || !isAuthenticated) {
+      setStoreLoading(false);
+      return;
+    }
     let active = true;
 
     const hydrateFromApi = async () => {
+      setStoreLoading(true);
+      setStoreError(null);
       const [
+        portfoliosRes,
         alertsRes,
         notifsRes,
         prefsRes,
@@ -178,7 +247,8 @@ export function DemoStoreProvider({
         templatesRes,
         docsRes,
       ] = await Promise.allSettled([
-        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/alerts?include_demo=1'),
+        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/catalogs/carteras'),
+        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/alerts'),
         apiFetch<{ data: SystemNotification[] }>('/api/notifications'),
         apiFetch<{ data: NotificationPreferences }>('/api/notifications/preferences'),
         apiFetch<{ data: Array<Record<string, unknown>> }>('/api/sync/runs'),
@@ -194,8 +264,38 @@ export function DemoStoreProvider({
 
       if (!active) return;
 
+      const allFailed =
+        portfoliosRes.status === 'rejected' &&
+        alertsRes.status === 'rejected' &&
+        interactionsRes.status === 'rejected';
+      if (allFailed) {
+        setStoreError('No se pudo conectar con la API operativa de ESCALL Control. Verifique su conexión e intente nuevamente.');
+      }
+
+      const loadedPortfolios: PortfolioOption[] =
+        portfoliosRes.status === 'fulfilled'
+          ? (portfoliosRes.value.data ?? []).map((p) => ({
+              id: String(p.id ?? p.code ?? ''),
+              code: String(p.code ?? p.name ?? ''),
+              name: String(p.name ?? p.code ?? ''),
+            }))
+          : [];
+
       setState((prev) => ({
         ...prev,
+        portfolios: portfoliosRes.status === 'fulfilled' ? loadedPortfolios : prev.portfolios,
+        parameters:
+          portfoliosRes.status === 'fulfilled'
+            ? {
+                ...prev.parameters,
+                portfolios: loadedPortfolios.map((p) => ({
+                  id: p.id,
+                  code: p.code,
+                  name: p.name,
+                  active: true,
+                })),
+              }
+            : prev.parameters,
         alerts:
           alertsRes.status === 'fulfilled'
             ? (alertsRes.value.data ?? []).map((a) => ({
@@ -218,7 +318,7 @@ export function DemoStoreProvider({
                 acknowledgedAt: a.acknowledgedAt
                   ? String(a.acknowledgedAt).slice(0, 16).replace('T', ' ')
                   : undefined,
-                isDemo: true,
+                isDemo: false,
               }))
             : prev.alerts,
         notifications:
@@ -250,7 +350,7 @@ export function DemoStoreProvider({
                 updatedCount: Number(s.updatedCount ?? s.records_updated ?? 0),
                 observedCount: Number(s.observedCount ?? s.records_rejected ?? 0),
                 errorMessage: s.errorMessage ? String(s.errorMessage) : null,
-                isDemo: true,
+                isDemo: false,
               }))
             : prev.syncJobs,
         advisors:
@@ -273,8 +373,8 @@ export function DemoStoreProvider({
                   collectedAmountDemo: Number(a.collectedAmount ?? a.paymentAmount ?? a.totalPaidAmount ?? 0),
                   coveragePctDemo: Number(a.coveragePercent ?? 0),
                   productivityScoreDemo: Number(a.contactability ?? a.contactabilityPercent ?? 0),
-                  weeklyTrendDemo: [10, 14, 12, 18, 16, 20],
-                  isDemo: true,
+                  weeklyTrendDemo: [],
+                  isDemo: false,
                 };
               })
             : prev.advisors,
@@ -295,7 +395,7 @@ export function DemoStoreProvider({
                 classification: String(i.contactType ?? 'NO CONTACTO'),
                 result: String(i.typificationDescription ?? i.typification ?? 'Sin tipificar'),
                 observation: String(i.observation ?? i.notes ?? ''),
-                isDemo: Boolean(i.isDemo ?? false),
+                isDemo: false,
               }))
             : prev.interactions,
         promises:
@@ -323,7 +423,7 @@ export function DemoStoreProvider({
                     ? 'Incumplida'
                     : 'Pendiente',
                   observation: p.notes ? String(p.notes) : null,
-                  isDemo: true,
+                  isDemo: false,
                 };
               })
             : prev.promises,
@@ -346,7 +446,7 @@ export function DemoStoreProvider({
                 advisorName: String(p.advisorName ?? 'Sin información'),
                 status: p.reconciled ? 'Conciliado' : 'Registrado',
                 observation: null,
-                isDemo: true,
+                isDemo: false,
               }))
             : prev.payments,
         imports:
@@ -373,7 +473,7 @@ export function DemoStoreProvider({
                     : 'Completado',
                 observations: String(imp.notes ?? 'Procesado en servidor.'),
                 errors: [],
-                isDemo: true,
+                isDemo: false,
               }))
             : prev.imports,
         users:
@@ -400,26 +500,27 @@ export function DemoStoreProvider({
                     ? String(u.lastLogin).slice(0, 16).replace('T', ' ')
                     : null,
                   createdAt: String(u.createdAt ?? '').slice(0, 10),
-                  isDemo: true,
+                  isDemo: false,
                 };
               })
             : prev.users,
         templates:
           templatesRes.status === 'fulfilled'
-            ? (templatesRes.value.data ?? []).map((t) => ({ ...t, isDemo: true }))
+            ? (templatesRes.value.data ?? []).map((t) => ({ ...t, isDemo: false }))
             : prev.templates,
         generatedDocuments:
           docsRes.status === 'fulfilled'
-            ? (docsRes.value.data ?? []).map((d) => ({ ...d, isDemo: true }))
+            ? (docsRes.value.data ?? []).map((d) => ({ ...d, isDemo: false }))
             : prev.generatedDocuments,
       }));
+      setStoreLoading(false);
     };
 
     void hydrateFromApi();
     return () => {
       active = false;
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, reloadNonce]);
 
   useEffect(() => {
     if (isApiMode()) return;
@@ -530,7 +631,7 @@ export function DemoStoreProvider({
               updatedCount: Number(s.updatedCount ?? s.records_updated ?? 0),
               observedCount: Number(s.observedCount ?? s.records_rejected ?? 0),
               errorMessage: s.errorMessage ? String(s.errorMessage) : null,
-              isDemo: true,
+              isDemo: false,
             })),
           }));
         })
@@ -612,7 +713,7 @@ export function DemoStoreProvider({
           timestamp: 'Ahora',
           read: false,
           relatedPath: '/historial-importaciones',
-          isDemo: true,
+          isDemo: !isApiMode(),
         },
         ...prev.notifications,
       ],
@@ -645,7 +746,7 @@ export function DemoStoreProvider({
               status: 'Activo',
               lastAccess: null,
               createdAt: nowFormatted().slice(0, 10),
-              isDemo: true,
+              isDemo: false,
             };
             setState((prev) => ({
               ...prev,
@@ -772,7 +873,7 @@ export function DemoStoreProvider({
         if (res.data) {
           setState((prev) => ({
             ...prev,
-            templates: [{ ...res.data, isDemo: true }, ...prev.templates],
+            templates: [{ ...res.data, isDemo: false }, ...prev.templates],
           }));
         }
       });
@@ -825,7 +926,7 @@ export function DemoStoreProvider({
           timestamp: 'Ahora',
           read: false,
           relatedPath: '/historial-documental',
-          isDemo: true,
+          isDemo: !isApiMode(),
         },
         ...prev.notifications,
       ],
@@ -861,6 +962,9 @@ export function DemoStoreProvider({
   const value = useMemo<DemoStoreContextValue>(
     () => ({
       ...state,
+      storeLoading,
+      storeError,
+      reloadStore,
       unreadNotificationsCount,
       acknowledgeAlert,
       markNotificationRead,
@@ -881,6 +985,9 @@ export function DemoStoreProvider({
     }),
     [
       state,
+      storeLoading,
+      storeError,
+      reloadStore,
       unreadNotificationsCount,
       acknowledgeAlert,
       markNotificationRead,

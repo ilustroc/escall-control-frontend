@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
-import { DEMO_PORTFOLIOS } from '../../mocks/centralDemoData';
 import { useAppRouter } from '../../router/RouterContext';
 import type { ImportErrorDetail, ImportJobRecord, ImportType } from '../../types/domain';
 import { downloadCsvFile, parseImportFile } from '../../utils/fileParsers';
@@ -25,12 +24,12 @@ interface ValidationSummary {
 }
 
 export function DataUploadPage({ session }: { session: Session }) {
-  const { addImportJob } = useDemoStore();
+  const { addImportJob, portfolios } = useDemoStore();
   const { navigate } = useAppRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [importType, setImportType] = useState<ImportType>('Asignaciones');
-  const [portfolio, setPortfolio] = useState<string>(DEMO_PORTFOLIOS[0]);
+  const [portfolio, setPortfolio] = useState<string>(portfolios[0]?.name ?? '');
   const [period, setPeriod] = useState<string>('2026-12');
   const [dragging, setDragging] = useState(false);
   const [parsing, setParsing] = useState(false);
@@ -260,9 +259,9 @@ export function DataUploadPage({ session }: { session: Session }) {
           <label className="filter-field">
             <span>Cartera destino</span>
             <select value={portfolio} onChange={(e) => setPortfolio(e.target.value)}>
-              {DEMO_PORTFOLIOS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {portfolios.map((p) => (
+                <option key={p.id} value={p.name}>
+                  {p.name}
                 </option>
               ))}
             </select>
