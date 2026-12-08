@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+import { Icon } from './Icon';
 
 export interface BarChartDatum {
   label: string;
@@ -25,21 +26,29 @@ export function SimpleBarChart({
   emptyMessage?: string;
 }) {
   const maxVal = Math.max(1, ...data.map((d) => d.value));
+  const totalSum = data.reduce((acc, d) => acc + d.value, 0);
 
   return (
     <figure className="chart-card" aria-label={title}>
       <figcaption className="chart-card-header">
         <strong>{title}</strong>
+        {data.length > 0 && (
+          <span className="chart-total-pill">
+            {fmtInt(totalSum)}
+            {unit}
+          </span>
+        )}
       </figcaption>
 
       {data.length === 0 ? (
         <div className="chart-empty-state" role="status">
-          {emptyMessage}
+          <Icon name="barChart" width={20} height={20} />
+          <span>{emptyMessage}</span>
         </div>
       ) : (
         <div className="bar-chart-rows" role="img" aria-label={ariaDescription}>
           {data.map((item) => {
-            const pct = Math.min(100, Math.round((item.value / maxVal) * 100));
+            const pct = Math.max(3, Math.min(100, Math.round((item.value / maxVal) * 100)));
             return (
               <div key={item.label} className="bar-chart-row">
                 <div className="bar-chart-label-row">
@@ -56,7 +65,7 @@ export function SimpleBarChart({
                     className="bar-chart-fill"
                     style={{
                       width: `${pct}%`,
-                      background: item.color || 'var(--btn-primary-gradient)',
+                      background: item.color || 'linear-gradient(90deg, #0035C8 0%, #2563EB 100%)',
                     }}
                   />
                 </div>
@@ -86,10 +95,11 @@ export function SimpleLineChart({
 }) {
   const gradientId = useId().replace(/:/g, '');
   const width = 460;
-  const height = 165;
-  const padX = 32;
-  const padY = 20;
+  const height = 175;
+  const padX = 36;
+  const padY = 22;
   const maxVal = Math.max(1, ...values);
+  const totalSum = values.reduce((acc, v) => acc + v, 0);
 
   const labelStep = values.length > 7 ? Math.ceil(values.length / 6) : 1;
 
@@ -100,7 +110,13 @@ export function SimpleLineChart({
         ? (width - padX * 2) / 2
         : (idx / (values.length - 1)) * (width - padX * 2));
     const y = height - padY - (val / maxVal) * (height - padY * 2);
-    return { x, y, val, label: labels[idx] ?? '', showLabel: idx % labelStep === 0 || idx === values.length - 1 };
+    return {
+      x,
+      y,
+      val,
+      label: labels[idx] ?? '',
+      showLabel: idx % labelStep === 0 || idx === values.length - 1,
+    };
   });
 
   const polylinePoints = points.map((p) => `${p.x},${p.y}`).join(' ');
@@ -112,11 +128,15 @@ export function SimpleLineChart({
     <figure className="chart-card" aria-label={title}>
       <figcaption className="chart-card-header">
         <strong>{title}</strong>
+        {values.length > 0 && (
+          <span className="chart-total-pill">{fmtInt(totalSum)}</span>
+        )}
       </figcaption>
 
       {values.length === 0 ? (
         <div className="chart-empty-state" role="status">
-          {emptyMessage}
+          <Icon name="activity" width={20} height={20} />
+          <span>{emptyMessage}</span>
         </div>
       ) : (
         <div className="svg-chart-wrap">
@@ -128,8 +148,8 @@ export function SimpleLineChart({
           >
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0035C8" stopOpacity="0.24" />
-                <stop offset="100%" stopColor="#0035C8" stopOpacity="0.01" />
+                <stop offset="0%" stopColor="#0035C8" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#0035C8" stopOpacity="0.02" />
               </linearGradient>
             </defs>
 
@@ -152,7 +172,7 @@ export function SimpleLineChart({
             <polyline
               fill="none"
               stroke="#0035C8"
-              strokeWidth="2.6"
+              strokeWidth="2.8"
               strokeLinecap="round"
               strokeLinejoin="round"
               points={polylinePoints}
@@ -160,7 +180,7 @@ export function SimpleLineChart({
 
             {points.map((p, idx) => (
               <g key={`${p.label}-${idx}`}>
-                <circle cx={p.x} cy={p.y} r="3.6" fill="#FFFFFF" stroke="#0035C8" strokeWidth="2">
+                <circle cx={p.x} cy={p.y} r="4.2" fill="#FFFFFF" stroke="#0035C8" strokeWidth="2.2">
                   <title>{`${p.label}: ${fmtInt(p.val)}`}</title>
                 </circle>
                 {p.showLabel && (
@@ -168,8 +188,9 @@ export function SimpleLineChart({
                     x={p.x}
                     y={height - 4}
                     textAnchor="middle"
-                    fontSize="10"
-                    fill="#64748B"
+                    fontSize="10.5"
+                    fontWeight="600"
+                    fill="#475569"
                   >
                     {p.label}
                   </text>
@@ -201,11 +222,13 @@ export function SimpleDistributionChart({
     <figure className="chart-card" aria-label={title}>
       <figcaption className="chart-card-header">
         <strong>{title}</strong>
+        {sum > 0 && <span className="chart-total-pill">{fmtInt(sum)}</span>}
       </figcaption>
 
       {items.length === 0 || sum === 0 ? (
         <div className="chart-empty-state" role="status">
-          {emptyMessage}
+          <Icon name="layers" width={20} height={20} />
+          <span>{emptyMessage}</span>
         </div>
       ) : (
         <>
@@ -225,10 +248,10 @@ export function SimpleDistributionChart({
 
           <ul className="distribution-legend">
             {items.map((item) => (
-              <li key={item.label}>
+              <li key={item.label} className="distribution-legend-item">
                 <span className="legend-dot" style={{ backgroundColor: item.color }} />
                 <span className="legend-label">{item.label}</span>
-                <strong>
+                <strong className="legend-value">
                   {fmtInt(item.value)} ({Math.round((item.value / total) * 100)}%)
                 </strong>
               </li>

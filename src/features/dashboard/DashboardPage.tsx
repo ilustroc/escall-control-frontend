@@ -400,20 +400,6 @@ export function DashboardPage({ session }: { session: Session }) {
               icon={<Icon name="creditCard" width={18} height={18} />}
               tone="green"
             />
-            <MetricKpiCard
-              label="Deuda asignada"
-              value={formatMoneyOrEmpty(data.totalDebtAssigned, 'PEN')}
-              sublabel="Saldo total del periodo filtrado"
-              icon={<Icon name="barChart" width={18} height={18} />}
-              tone="blue"
-            />
-            <MetricKpiCard
-              label="Sin gestionar"
-              value={fmtInt(data.unmanagedCustomers)}
-              sublabel="Asignados pendientes en periodo"
-              icon={<Icon name="alertTriangle" width={18} height={18} />}
-              tone={data.unmanagedCustomers > 0 ? 'amber' : 'teal'}
-            />
           </section>
 
           <section className="charts-grid-3" aria-label="Gráficos operativos principales">
@@ -448,14 +434,14 @@ export function DashboardPage({ session }: { session: Session }) {
             <SimpleBarChart
               title="Principales tipificaciones"
               data={data.typificationDistribution.slice(0, 8).map((t) => ({
-                label: t.label || t.code,
+                label: t.code !== 'SIN_COD' ? `${t.code} · ${t.label}` : t.label,
                 value: t.count,
                 color:
                   t.contactType === 'CONTACTO EFECTIVO'
                     ? '#059669'
                     : t.contactType === 'CONTACTO NO EFECTIVO'
                     ? '#d97706'
-                    : '#64748b',
+                    : '#e11d48',
               }))}
               ariaDescription="Distribución real de las principales tipificaciones registradas."
             />

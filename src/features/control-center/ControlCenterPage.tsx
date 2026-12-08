@@ -1,10 +1,28 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MetricKpiCard } from '../../components/Charts';
 import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
-import { APP_DATA_MODE, API_BASE_URL } from '../../services/apiConfig';
+import { apiFetch, APP_DATA_MODE, API_BASE_URL, isApiMode } from '../../services/apiConfig';
 import type { SyncJobStatus } from '../../types/domain';
 import { formatDatePE } from '../../utils/formatters';
+
+interface SyncStatusApi {
+  sourceName: string;
+  crmConnected: boolean;
+  status: string;
+  lastRunAt: string | null;
+  lastSuccessfulCursor: string | null;
+  nextRunAt: string | null;
+  scheduleLabel?: string;
+  totalRuns: number;
+  failedRuns: number;
+  summary?: {
+    processedCount: number;
+    insertedCount: number;
+    updatedCount: number;
+    observedCount: number;
+  };
+}
 
 const STATUS_CLASS: Record<SyncJobStatus, string> = {
   Completado: 'status-pill--success',
@@ -23,12 +41,31 @@ const DISPLAY_STATUS: Record<SyncJobStatus, string> = {
 };
 
 export function ControlCenterPage() {
-  const { syncJobs, triggerDemoSync } = useDemoStore();
+  const { syncJobs, triggerDemoSync, reloadStore } = useDemoStore();
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [dateFilter, setDateFilter] = useState<string>('');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatusApi | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const crmConnected = APP_DATA_MODE === 'api' && Boolean(API_BASE_URL);
+  const loadStatus = useCallback(async () => {
+    if (!isApiMode()) return;
+    setRefreshing(true);
+    try {
+      const res = await apiFetch<{ data: SyncStatusApi }>('/api/sync/status');
+      setSyncStatus(res.data ?? null);
+    } catch {
+      // Keep last known state
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
+
+  const crmConnected = syncStatus?.crmConnected ?? (APP_DATA_MODE === 'api' && Boolean(API_BASE_URL));
 
   const filteredJobs = useMemo(
     () =>
@@ -43,15 +80,55 @@ export function ControlCenterPage() {
   const selectedJob = syncJobs.find((j) => j.id === selectedJobId) ?? null;
   const lastCompleted = syncJobs.find((j) => j.status === 'Completado');
   const nextScheduled = syncJobs.find((j) => j.status === 'Pendiente');
-  const failedCount = syncJobs.filter((j) => j.status === 'Fallido').length;
+  const failedCount = syncStatus?.failedRuns ?? syncJobs.filter((j) => j.status === 'Fallido').length;
+  const totalRuns = syncStatus?.totalRuns ?? syncJobs.length;
   const isRunning = syncJobs.some((j) => j.status === 'En ejecución');
+
+  const sumProcessed =
+    syncStatus?.summary?.processedCount ??
+    syncJobs.reduce((acc, j) => acc + j.processedCount, 0);
+  const sumInserted =
+    syncStatus?.summary?.insertedCount ??
+    syncJobs.reduce((acc, j) => acc + j.newCount, 0);
+  const sumUpdated =
+    syncStatus?.summary?.updatedCount ??
+    syncJobs.reduce((acc, j) => acc + j.updatedCount, 0);
+  const sumObserved =
+    syncStatus?.summary?.observedCount ??
+    syncJobs.reduce((acc, j) => acc + j.observedCount, 0);
+
+  const lastRunTime = syncStatus?.lastRunAt
+    ? syncStatus.lastRunAt.slice(11, 16)
+    : lastCompleted?.finishedAt?.slice(11, 16) ?? '—';
+  const lastRunDate = syncStatus?.lastRunAt
+    ? formatDatePE(syncStatus.lastRunAt.slice(0, 10))
+    : lastCompleted
+    ? formatDatePE(lastCompleted.startedAt.slice(0, 10))
+    : 'Sin registros';
 
   return (
     <div className="module-page">
       <header className="module-page-header">
-        <h1 className="module-page-title">Centro de control</h1>
+        <div>
+          <h1 className="module-page-title">Centro de control</h1>
+          <p className="module-page-subtitle">
+            Monitoreo de integración CRM, importaciones ETL y trazabilidad de ejecuciones.
+          </p>
+        </div>
 
         <div className="module-header-actions">
+          <button
+            type="button"
+            className="btn-secondary-outline"
+            disabled={refreshing}
+            onClick={() => {
+              reloadStore();
+              void loadStatus();
+            }}
+          >
+            <Icon name="refresh" width={16} height={16} />
+            <span>Actualizar estado</span>
+          </button>
           <button
             type="button"
             className="btn-primary-action"
@@ -59,46 +136,72 @@ export function ControlCenterPage() {
             onClick={() => triggerDemoSync('Sincronización de cartera y operaciones')}
           >
             <Icon
-              name={isRunning ? 'spinner' : 'refresh'}
+              name={isRunning ? 'spinner' : 'play'}
               width={16}
               height={16}
               className={isRunning ? 'spin-icon' : undefined}
             />
-            <span>{isRunning ? 'En ejecución…' : 'Reintentar sincronización'}</span>
+            <span>{isRunning ? 'En ejecución…' : 'Sincronizar ahora'}</span>
           </button>
         </div>
       </header>
 
       <div className="kpi-grid-4">
         <MetricKpiCard
-          label="Conexión CRM"
-          value={crmConnected ? 'Conectado' : 'Sin conexión'}
-          sublabel={crmConnected ? 'Servicio activo' : 'Servicio remoto no enlazado'}
+          label="Conexión CRM / ETL"
+          value={crmConnected ? 'Operativo' : 'Sin conexión'}
+          sublabel={syncStatus?.sourceName || (crmConnected ? 'Base productiva enlazada' : 'Servicio no enlazado')}
           icon={<Icon name="plug" width={18} height={18} />}
           tone={crmConnected ? 'green' : 'amber'}
         />
         <MetricKpiCard
           label="Última sincronización"
-          value={lastCompleted ? lastCompleted.finishedAt?.slice(11, 16) ?? '—' : '—'}
-          sublabel={lastCompleted ? formatDatePE(lastCompleted.startedAt.slice(0, 10)) : 'Sin registros'}
+          value={lastRunTime}
+          sublabel={lastRunDate}
           icon={<Icon name="checkCircle" width={18} height={18} />}
-          tone="green"
+          tone="teal"
         />
         <MetricKpiCard
-          label="Próxima ejecución"
-          value={nextScheduled ? nextScheduled.startedAt.slice(11, 16) : '—'}
-          sublabel={nextScheduled ? 'Programado' : 'Sin programación'}
+          label="Programación"
+          value={syncStatus?.nextRunAt ? syncStatus.nextRunAt.slice(11, 16) : 'Bajo demanda'}
+          sublabel={syncStatus?.scheduleLabel || (nextScheduled ? 'Programado' : 'Sin cron automático activo')}
           icon={<Icon name="history" width={18} height={18} />}
           tone="blue"
         />
         <MetricKpiCard
           label="Procesos con error"
           value={failedCount}
-          sublabel={`${syncJobs.length} ejecuciones`}
+          sublabel={`${totalRuns} ejecución(es) registradas`}
           icon={<Icon name="alertTriangle" width={18} height={18} />}
           tone={failedCount > 0 ? 'red' : 'green'}
         />
       </div>
+
+      <section className="module-card" aria-labelledby="etl-summary-title">
+        <div className="module-card-header">
+          <h2 id="etl-summary-title" className="module-card-title">
+            Resumen acumulado de importación ETL
+          </h2>
+        </div>
+        <div className="detail-grid-4">
+          <div className="mini-stat-box">
+            <span>Registros procesados</span>
+            <strong>{sumProcessed.toLocaleString('es-PE')}</strong>
+          </div>
+          <div className="mini-stat-box">
+            <span>Registros nuevos</span>
+            <strong>{sumInserted.toLocaleString('es-PE')}</strong>
+          </div>
+          <div className="mini-stat-box">
+            <span>Registros actualizados</span>
+            <strong>{sumUpdated.toLocaleString('es-PE')}</strong>
+          </div>
+          <div className="mini-stat-box">
+            <span>Registros observados</span>
+            <strong>{sumObserved.toLocaleString('es-PE')}</strong>
+          </div>
+        </div>
+      </section>
 
       <section className="module-card" aria-labelledby="sync-history-title">
         <div className="module-card-header">

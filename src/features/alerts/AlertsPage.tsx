@@ -4,6 +4,7 @@ import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
 import { useAppRouter } from '../../router/RouterContext';
 import { alertsService } from '../../services/alertsService';
+import { apiFetch, isApiMode } from '../../services/apiConfig';
 import type { AlertPriority, OperationalAlert } from '../../types/domain';
 import { formatDatePE } from '../../utils/formatters';
 import type { Session } from '../auth/demoAuth';
@@ -16,13 +17,34 @@ const PRIORITY_CLASS: Record<AlertPriority, string> = {
 };
 
 export function AlertsPage({ session }: { session: Session }) {
-  const { alerts, acknowledgeAlert } = useDemoStore();
+  const { alerts, acknowledgeAlert, reloadStore } = useDemoStore();
   const { navigate } = useAppRouter();
 
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [selected, setSelected] = useState<OperationalAlert | null>(null);
   const [feedback, setFeedback] = useState('');
+  const [evaluating, setEvaluating] = useState(false);
+
+  const handleEvaluateAlerts = async () => {
+    if (!isApiMode()) return;
+    setEvaluating(true);
+    try {
+      const res = await apiFetch<{ data?: { evaluatedTypes?: number } }>('/api/alerts/evaluate', {
+        method: 'POST',
+      });
+      reloadStore();
+      setFeedback(
+        `Evaluación completada: ${res.data?.evaluatedTypes ?? 0} regla(s) operativa(s) actualizadas.`
+      );
+      setTimeout(() => setFeedback(''), 3500);
+    } catch {
+      setFeedback('No se pudieron recalcular las alertas operativas en este momento.');
+      setTimeout(() => setFeedback(''), 3500);
+    } finally {
+      setEvaluating(false);
+    }
+  };
 
   const filtered = useMemo(
     () =>
@@ -58,9 +80,25 @@ export function AlertsPage({ session }: { session: Session }) {
   return (
     <div className="module-page">
       <header className="module-page-header">
-        <h1 className="module-page-title">Alertas</h1>
+        <div>
+          <h1 className="module-page-title">Alertas</h1>
+          <p className="module-page-subtitle">
+            Alertas operativas generadas desde reglas de cartera, promesas, contactabilidad y pagos.
+          </p>
+        </div>
 
         <div className="module-header-actions">
+          {isApiMode() && (
+            <button
+              type="button"
+              className="btn-primary-action"
+              disabled={evaluating}
+              onClick={() => void handleEvaluateAlerts()}
+            >
+              <Icon name="refresh" width={15} height={15} />
+              <span>{evaluating ? 'Evaluando…' : 'Evaluar alertas'}</span>
+            </button>
+          )}
           <button
             type="button"
             className="btn-secondary-outline"

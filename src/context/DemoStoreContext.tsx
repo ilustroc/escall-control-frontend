@@ -303,11 +303,15 @@ export function DemoStoreProvider({
                 createdAt: String(a.createdAt ?? '').slice(0, 16).replace('T', ' '),
                 type: 'Incidencia operativa',
                 priority:
-                  String(a.severity ?? '').toLowerCase().includes('crit')
+                  String(a.severity ?? '').toLowerCase().includes('crit') ||
+                  String(a.severity ?? '').toLowerCase().includes('danger')
                     ? 'Crítica'
                     : String(a.severity ?? '').toLowerCase().includes('alt') ||
+                      String(a.severity ?? '').toLowerCase().includes('warn') ||
                       String(a.severity ?? '').toLowerCase().includes('high')
                     ? 'Alta'
+                    : String(a.severity ?? '').toLowerCase().includes('info')
+                    ? 'Informativa'
                     : 'Media',
                 title: String(a.title ?? ''),
                 description: String(a.description ?? ''),

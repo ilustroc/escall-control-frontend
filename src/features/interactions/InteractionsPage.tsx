@@ -45,8 +45,23 @@ export function InteractionsPage({ session }: { session: Session }) {
 
   const [selected, setSelected] = useState<InteractionApiItem | null>(null);
   const [showNewModal, setShowNewModal] = useState(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  const activeAdvancedCount = [
+    fromDate,
+    toDate,
+    typificationFilter !== 'ALL' ? typificationFilter : '',
+    sourceFilter !== 'ALL' ? sourceFilter : '',
+  ].filter(Boolean).length;
+
+  const hasAnyFilter = Boolean(
+    search.trim() ||
+      portfolioFilter !== 'ALL' ||
+      contactTypeFilter !== 'ALL' ||
+      activeAdvancedCount > 0
+  );
 
   useEffect(() => {
     if (!isApiMode()) return;
@@ -170,7 +185,7 @@ export function InteractionsPage({ session }: { session: Session }) {
           {isApiMode() && (
             <button
               type="button"
-              className="btn-primary"
+              className="btn-primary-action"
               onClick={() => setShowNewModal(true)}
             >
               <Icon name="plus" width={16} height={16} />
@@ -203,10 +218,10 @@ export function InteractionsPage({ session }: { session: Session }) {
         </div>
       )}
 
-      <section className="module-toolbar-card">
-        <div className="module-filters-row">
-          <div className="filter-field filter-field--grow">
-            <label htmlFor="int-search">DNI, titular, operación o teléfono</label>
+      <section className="module-toolbar-card interactions-toolbar" aria-label="Filtros de gestiones">
+        <div className="interactions-toolbar-primary">
+          <div className="filter-field filter-field--search">
+            <label htmlFor="int-search">Búsqueda rápida</label>
             <input
               id="int-search"
               type="search"
@@ -215,33 +230,7 @@ export function InteractionsPage({ session }: { session: Session }) {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Buscar por DNI, nombre, código o teléfono…"
-            />
-          </div>
-
-          <div className="filter-field">
-            <label htmlFor="int-from">Desde</label>
-            <input
-              id="int-from"
-              type="date"
-              value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-
-          <div className="filter-field">
-            <label htmlFor="int-to">Hasta</label>
-            <input
-              id="int-to"
-              type="date"
-              value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
-                setPage(1);
-              }}
+              placeholder="DNI, titular, operación o teléfono…"
             />
           </div>
 
@@ -255,7 +244,7 @@ export function InteractionsPage({ session }: { session: Session }) {
                 setPage(1);
               }}
             >
-              <option value="ALL">Todas</option>
+              <option value="ALL">Todas las carteras</option>
               {portfolios.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -281,64 +270,114 @@ export function InteractionsPage({ session }: { session: Session }) {
             </select>
           </div>
 
-          <div className="filter-field">
-            <label htmlFor="int-tip">Tipificación</label>
-            <select
-              id="int-tip"
-              value={typificationFilter}
-              onChange={(e) => {
-                setTypificationFilter(e.target.value);
-                setPage(1);
-              }}
+          <div className="interactions-toolbar-actions">
+            <button
+              type="button"
+              className={`btn-secondary-outline${showAdvancedFilters ? ' is-active-filter' : ''}`}
+              aria-expanded={showAdvancedFilters}
+              onClick={() => setShowAdvancedFilters((prev) => !prev)}
             >
-              <option value="ALL">Todas (17 oficiales)</option>
-              {allTypifications.map((t) => (
-                <option key={t.code} value={t.code}>
-                  {t.code} — {t.description}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="filter-field">
-            <label htmlFor="int-source">Origen</label>
-            <select
-              id="int-source"
-              value={sourceFilter}
-              onChange={(e) => {
-                setSourceFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="ALL">Todos</option>
-              <option value="escarperu_production.gestiones_sp">Escall-Production (CRM)</option>
-              <option value="control_manual">Registro manual</option>
-            </select>
-          </div>
-
-          <div className="filter-field">
-            <label htmlFor="int-perpage">Por página</label>
-            <select
-              id="int-perpage"
-              value={perPage}
-              onChange={(e) => {
-                setPerPage(Number(e.target.value) as 15 | 25 | 50 | 100);
-                setPage(1);
-              }}
-            >
-              <option value={15}>15</option>
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </select>
-          </div>
-
-          <div className="filter-field filter-field--action">
-            <button type="button" className="btn-ghost-sm" onClick={handleResetFilters}>
-              Limpiar
+              <Icon name="filter" width={15} height={15} />
+              <span>Filtros avanzados</span>
+              {activeAdvancedCount > 0 && (
+                <span className="filter-count-badge">{activeAdvancedCount}</span>
+              )}
             </button>
+
+            {hasAnyFilter && (
+              <button
+                type="button"
+                className="btn-ghost-sm"
+                onClick={handleResetFilters}
+              >
+                Limpiar
+              </button>
+            )}
           </div>
         </div>
+
+        {showAdvancedFilters && (
+          <div className="interactions-toolbar-advanced">
+            <div className="filter-field">
+              <label htmlFor="int-from">Fecha desde</label>
+              <input
+                id="int-from"
+                type="date"
+                value={fromDate}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+
+            <div className="filter-field">
+              <label htmlFor="int-to">Fecha hasta</label>
+              <input
+                id="int-to"
+                type="date"
+                value={toDate}
+                onChange={(e) => {
+                  setToDate(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+
+            <div className="filter-field filter-field--wide">
+              <label htmlFor="int-tip">Tipificación oficial</label>
+              <select
+                id="int-tip"
+                value={typificationFilter}
+                onChange={(e) => {
+                  setTypificationFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="ALL">Todas (17 oficiales)</option>
+                {allTypifications.map((t) => (
+                  <option key={t.code} value={t.code}>
+                    {t.code} — {t.description}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="filter-field">
+              <label htmlFor="int-source">Origen</label>
+              <select
+                id="int-source"
+                value={sourceFilter}
+                onChange={(e) => {
+                  setSourceFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="ALL">Todos</option>
+                <option value="escarperu_production.gestiones_sp">Escall-Production (CRM)</option>
+                <option value="control_manual">Registro manual</option>
+                <option value="simulation">Operación trazable</option>
+              </select>
+            </div>
+
+            <div className="filter-field filter-field--compact">
+              <label htmlFor="int-perpage">Por página</label>
+              <select
+                id="int-perpage"
+                value={perPage}
+                onChange={(e) => {
+                  setPerPage(Number(e.target.value) as 15 | 25 | 50 | 100);
+                  setPage(1);
+                }}
+              >
+                <option value={15}>15</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="module-card">
