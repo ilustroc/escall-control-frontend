@@ -130,7 +130,7 @@ export function DashboardPage({ session }: { session: Session }) {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadKpis = useCallback(async () => {
+  const loadKpis = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
@@ -145,14 +145,14 @@ export function DashboardPage({ session }: { session: Session }) {
 
       const qs = params.toString();
       const res = await apiFetch<{ data: DashboardKpisResponse }>(
-        `/api/dashboard/kpis${qs ? `?${qs}` : ''}`
+        `/api/dashboard/kpis${qs ? `?${qs}` : ''}`, { signal }
       );
       const payload = res.data;
+      if (signal?.aborted) return;
       setData(payload);
-      if (!periodFilter && payload.selectedPeriod) {
-        setPeriodFilter(payload.selectedPeriod);
-      }
+
     } catch (err) {
+      if (signal?.aborted) return;
       setData(null);
       setError(
         err instanceof Error
@@ -160,12 +160,14 @@ export function DashboardPage({ session }: { session: Session }) {
           : 'No se pudieron cargar los indicadores del dashboard desde el servidor.'
       );
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [periodFilter, portfolioFilter, advisorFilter, dateFrom, dateTo, session.role]);
 
   useEffect(() => {
-    void loadKpis();
+    const controller = new AbortController();
+    void loadKpis(controller.signal);
+    return () => controller.abort();
   }, [loadKpis]);
 
   const handleResetFilters = () => {
@@ -232,7 +234,7 @@ export function DashboardPage({ session }: { session: Session }) {
           <label className="filter-field">
             <span>Periodo</span>
             <select
-              value={periodFilter}
+              value={periodFilter || data?.selectedPeriod || ''}
               onChange={(e) => setPeriodFilter(e.target.value)}
             >
               {!data?.availablePeriods?.length && (

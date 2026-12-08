@@ -1,3 +1,4 @@
+import { cancelRouteRequests } from '../services/apiConfig';
 import {
   createContext,
   useCallback,
@@ -64,6 +65,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handlePopState = () => {
+      cancelRouteRequests();
       setLocation(normalizeTo(`${window.location.pathname}${window.location.search}`));
     };
 
@@ -74,6 +76,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   const navigate = useCallback(
     (to: string, options?: { replace?: boolean }) => {
       const next = normalizeTo(to);
+      if (`${window.location.pathname}${window.location.search}` !== `${next.pathname}${next.search}`) cancelRouteRequests();
       setLocation(next);
 
       if (!extractClientId(next.pathname)) {

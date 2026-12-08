@@ -12,7 +12,7 @@ import { AppLayout } from './layouts/AppLayout';
 import { AppRouterView } from './router/AppRouterView';
 import { RouterProvider } from './router/RouterContext';
 import { DEFAULT_APP_PATH } from './router/routes';
-import { isApiMode } from './services/apiConfig';
+import { cancelRouteRequests, isApiMode } from './services/apiConfig';
 import type { UserRole } from './types/roles';
 
 export default function App() {
@@ -44,6 +44,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    cancelRouteRequests();
     void logoutSession();
     setSession(null);
     if (typeof window !== 'undefined') {
@@ -58,14 +59,14 @@ export default function App() {
   };
 
   if (checkingSession) {
-    return null;
+    return <div role="status" aria-live="polite" className="module-card">Comprobando sesión…</div>;
   }
 
   return (
     <AccessibilityProvider>
-      <DemoStoreProvider isAuthenticated={Boolean(session)}>
-        {session ? (
-          <RouterProvider>
+      <RouterProvider key={session?.id ?? 'anonymous'}>
+        <DemoStoreProvider isAuthenticated={Boolean(session)}>
+          {session ? (
             <AppLayout
               session={session}
               onSwitchDemoRole={handleSwitchDemoRole}
@@ -73,11 +74,11 @@ export default function App() {
             >
               <AppRouterView session={session} />
             </AppLayout>
-          </RouterProvider>
-        ) : (
-          <Login onLogin={handleLogin} />
-        )}
-      </DemoStoreProvider>
+          ) : (
+            <Login onLogin={handleLogin} />
+          )}
+        </DemoStoreProvider>
+      </RouterProvider>
     </AccessibilityProvider>
   );
 }

@@ -82,15 +82,71 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(
+let readScope = new AbortController();
+const pendingReads = new Map<string, Promise<unknown>>();
+let runningReads = 0;
+const readQueue: Array<() => void> = [];
+
+export function cancelRouteRequests(): void {
+  readScope.abort();
+  readScope = new AbortController();
+  pendingReads.clear();
+}
+
+async function acquireRead(signal: AbortSignal): Promise<() => void> {
+  if (runningReads >= 2) {
+    await new Promise<void>((resolve, reject) => {
+      const ready = () => { signal.removeEventListener('abort', abort); resolve(); };
+      const abort = () => {
+        const index = readQueue.indexOf(ready);
+        if (index >= 0) readQueue.splice(index, 1);
+        reject(new DOMException('Solicitud cancelada.', 'AbortError'));
+      };
+      signal.addEventListener('abort', abort, { once: true });
+      if (signal.aborted) abort(); else readQueue.push(ready);
+    });
+  } else runningReads++;
+  if (signal.aborted) {
+    releaseRead();
+    throw new DOMException('Solicitud cancelada.', 'AbortError');
+  }
+  return releaseRead;
+}
+function releaseRead(): void {
+  const next = readQueue.shift();
+  if (next) next(); else runningReads--;
+}
+
+export function apiFetch<T>(endpoint: string, options?: RequestInit & { timeoutMs?: number }): Promise<T> {
+  const read = !options?.method || options.method.toUpperCase() === 'GET';
+  if (!read) return performFetch<T>(endpoint, options);
+  const key = `${getAuthToken() ?? ''}:${endpoint}`;
+  if (!options?.signal && pendingReads.has(key)) return pendingReads.get(key) as Promise<T>;
+  const scope = readScope.signal;
+  const promise = (async () => {
+    const release = await acquireRead(scope);
+    try { return await performFetch<T>(endpoint, { ...options, routeSignal: scope }); }
+    finally { release(); }
+  })();
+  if (!options?.signal) {
+    pendingReads.set(key, promise);
+    void promise.finally(() => { if (pendingReads.get(key) === promise) pendingReads.delete(key); }).catch(() => {});
+  }
+  return promise;
+}
+
+async function performFetch<T>(
   endpoint: string,
-  options?: RequestInit & { timeoutMs?: number }
+  options?: RequestInit & { timeoutMs?: number; routeSignal?: AbortSignal }
 ): Promise<T> {
   if (!API_BASE_URL) {
     throw new ApiError('VITE_API_BASE_URL no está configurada.', 0);
   }
 
   const controller = new AbortController();
+  const abort = () => controller.abort();
+  const signals = [options?.signal, options?.routeSignal].filter(Boolean) as AbortSignal[];
+  signals.forEach((signal) => { if (signal.aborted) abort(); else signal.addEventListener('abort', abort, { once: true }); });
   const timeoutMs = options?.timeoutMs ?? 15000;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -125,7 +181,7 @@ export async function apiFetch<T>(
         : '';
       const msg =
         (payload && typeof payload.message === 'string' && payload.message) || errors ||
-        `Error HTTP ${response.status} al consultar ${endpoint}.`;
+        (response.status === 401 ? 'Sesión vencida. Inicie sesión nuevamente.' : response.status === 403 ? 'No tiene permisos para esta operación.' : response.status >= 500 ? 'Error del servidor. Intente nuevamente.' : `Error HTTP ${response.status} al consultar ${endpoint}.`);
       if (response.status === 401) {
         clearAuthToken();
       }
@@ -135,6 +191,7 @@ export async function apiFetch<T>(
     return payload as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;
+    if (signals.some((signal) => signal.aborted)) throw new DOMException('Solicitud cancelada.', 'AbortError');
     if (err instanceof DOMException && err.name === 'AbortError') {
       throw new ApiError('Tiempo de espera agotado al conectar con el servidor.', 408);
     }
@@ -144,6 +201,7 @@ export async function apiFetch<T>(
     );
   } finally {
     clearTimeout(timer);
+    signals.forEach((signal) => signal.removeEventListener('abort', abort));
   }
 }
 

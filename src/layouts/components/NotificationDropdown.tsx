@@ -18,6 +18,7 @@ export function NotificationDropdown() {
   const [open, setOpen] = useState(false);
   const {
     notifications,
+    loadNotifications,
     unreadNotificationsCount,
     markNotificationRead,
     markAllNotificationsRead,
@@ -35,6 +36,7 @@ export function NotificationDropdown() {
 
   useEffect(() => {
     if (!open) return;
+    loadNotifications();
     closeBtnRef.current?.focus();
 
     const handlePointerDown = (event: MouseEvent) => {

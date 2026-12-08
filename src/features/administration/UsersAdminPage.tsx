@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
@@ -30,12 +30,6 @@ export function UsersAdminPage({ session }: { session: Session }) {
     lastLoginAt: string | null;
     logs: Array<{ id: string; action: string; createdAt: string | null }>;
   } | null>(null);
-
-  useEffect(() => {
-    if (isApiMode() && users.length === 0) {
-      reloadStore();
-    }
-  }, [users.length, reloadStore]);
 
   // Modal Create / Edit
   const [showModal, setShowModal] = useState(false);

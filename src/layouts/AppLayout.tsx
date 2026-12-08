@@ -1,3 +1,4 @@
+import { useDemoStore } from '../context/DemoStoreContext';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessibilityPanel } from '../components/AccessibilityPanel';
@@ -31,6 +32,7 @@ export function AppLayout({
   onLogout,
   children,
 }: AppLayoutProps) {
+  const { storeLoading, storeError, reloadStore } = useDemoStore();
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
     readSidebarPreference
   );
@@ -76,6 +78,8 @@ export function AppLayout({
         <main id="app-main-content" className="app-main" tabIndex={-1}>
           <div className="app-main-inner">
             <Breadcrumb />
+            {storeLoading && <div role="status" aria-live="polite" className="module-card" aria-busy="true">Cargando datos del módulo…</div>}
+            {storeError && <div role="alert" className="inline-feedback inline-feedback--error">{storeError} <button type="button" onClick={reloadStore}>Reintentar</button></div>}
             {children}
           </div>
         </main>

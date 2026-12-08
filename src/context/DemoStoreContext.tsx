@@ -7,6 +7,8 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
+import { useAppRouter } from '../router/RouterContext';
+import { moduleEndpoints } from '../services/moduleRequests';
 import { apiFetch, isApiMode } from '../services/apiConfig';
 import {
   buildInitialInteractions,
@@ -139,6 +141,7 @@ export interface DemoStoreContextValue extends PersistedDemoState {
   storeLoading: boolean;
   storeError: string | null;
   reloadStore: () => void;
+  loadNotifications: () => void;
   // Alerts
   acknowledgeAlert: (alertId: string, actorName: string) => void;
   // Notifications
@@ -181,6 +184,7 @@ export function DemoStoreProvider({
   children: ReactNode;
   isAuthenticated?: boolean;
 }) {
+  const { currentPath } = useAppRouter();
   const [storeLoading, setStoreLoading] = useState<boolean>(isApiMode());
   const [storeError, setStoreError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -221,6 +225,12 @@ export function DemoStoreProvider({
     setReloadNonce((n) => n + 1);
   }, []);
 
+  const loadNotifications = useCallback(() => {
+    if (!isApiMode()) return;
+    void apiFetch<{ data: SystemNotification[] }>('/api/notifications').then((res) => {
+      setState((prev) => ({ ...prev, notifications: res.data.map((n) => ({ ...n, isDemo: false })) }));
+    }).catch((err) => { if (err.name !== 'AbortError') setStoreError(err.message); });
+  }, []);
   // Hidratación real desde el backend Laravel cuando VITE_APP_DATA_MODE=api
   useEffect(() => {
     if (!isApiMode() || !isAuthenticated) {
@@ -228,6 +238,11 @@ export function DemoStoreProvider({
       return;
     }
     let active = true;
+    const controller = new AbortController();
+    const endpoints = moduleEndpoints(currentPath);
+    const request = <T,>(endpoint: string): Promise<T> => endpoints.includes(endpoint)
+      ? apiFetch<T>(endpoint, { signal: controller.signal })
+      : Promise.reject(new Error('MODULE_NOT_REQUESTED'));
 
     const hydrateFromApi = async () => {
       setStoreLoading(true);
@@ -247,30 +262,26 @@ export function DemoStoreProvider({
         templatesRes,
         docsRes,
       ] = await Promise.allSettled([
-        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/catalogs/carteras'),
-        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/alerts'),
-        apiFetch<{ data: SystemNotification[] }>('/api/notifications'),
-        apiFetch<{ data: NotificationPreferences }>('/api/notifications/preferences'),
-        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/sync/runs'),
-        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/advisors/performance'),
-        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/interactions?per_page=50'),
-        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/promises?per_page=50'),
-        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/payments?per_page=50'),
-        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/imports'),
-        apiFetch<{ data: Array<Record<string, unknown>> }>('/api/admin/users'),
-        apiFetch<{ data: DocumentTemplateRecord[] }>('/api/admin/templates'),
-        apiFetch<{ data: GeneratedDocumentRecord[] }>('/api/documents'),
+        request<{ data: Array<Record<string, unknown>> }>('/api/catalogs/carteras'),
+        request<{ data: Array<Record<string, unknown>> }>('/api/alerts'),
+        request<{ data: SystemNotification[] }>('/api/notifications'),
+        request<{ data: NotificationPreferences }>('/api/notifications/preferences'),
+        request<{ data: Array<Record<string, unknown>> }>('/api/sync/runs'),
+        request<{ data: Array<Record<string, unknown>> }>('/api/catalogs/asesores'),
+        request<{ data: Array<Record<string, unknown>> }>('/api/interactions?per_page=50'),
+        request<{ data: Array<Record<string, unknown>> }>('/api/promises?per_page=50'),
+        request<{ data: Array<Record<string, unknown>> }>('/api/payments?per_page=50'),
+        request<{ data: Array<Record<string, unknown>> }>('/api/imports'),
+        request<{ data: Array<Record<string, unknown>> }>('/api/admin/users'),
+        request<{ data: DocumentTemplateRecord[] }>('/api/admin/templates'),
+        request<{ data: GeneratedDocumentRecord[] }>('/api/documents'),
       ]);
 
       if (!active) return;
 
-      const allFailed =
-        portfoliosRes.status === 'rejected' &&
-        alertsRes.status === 'rejected' &&
-        interactionsRes.status === 'rejected';
-      if (allFailed) {
-        setStoreError('No se pudo conectar con la API operativa de ESCALL Control. Verifique su conexión e intente nuevamente.');
-      }
+      const results = [portfoliosRes, alertsRes, notifsRes, prefsRes, syncRes, advisorsRes, interactionsRes, promisesRes, paymentsRes, importsRes, usersRes, templatesRes, docsRes];
+      const failure = results.find((result) => result.status === 'rejected' && result.reason?.message !== 'MODULE_NOT_REQUESTED');
+      if (failure?.status === 'rejected') setStoreError(failure.reason instanceof Error ? failure.reason.message : 'No se pudo cargar el módulo.');
 
       const loadedPortfolios: PortfolioOption[] =
         portfoliosRes.status === 'fulfilled'
@@ -523,8 +534,9 @@ export function DemoStoreProvider({
     void hydrateFromApi();
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [isAuthenticated, reloadNonce]);
+  }, [isAuthenticated, reloadNonce, currentPath]);
 
   useEffect(() => {
     if (isApiMode()) return;
@@ -953,6 +965,7 @@ export function DemoStoreProvider({
       storeLoading,
       storeError,
       reloadStore,
+      loadNotifications,
       unreadNotificationsCount,
       acknowledgeAlert,
       markNotificationRead,
@@ -976,6 +989,7 @@ export function DemoStoreProvider({
       storeLoading,
       storeError,
       reloadStore,
+      loadNotifications,
       unreadNotificationsCount,
       acknowledgeAlert,
       markNotificationRead,
