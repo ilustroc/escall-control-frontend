@@ -5,9 +5,10 @@ import type { Interaction } from '../types/client.types';
 
 export interface InteractionsTabProps {
   interactions: Interaction[];
+  onNewInteraction?: () => void;
 }
 
-export function InteractionsTab({ interactions }: InteractionsTabProps) {
+export function InteractionsTab({ interactions, onNewInteraction }: InteractionsTabProps) {
   const [classificationFilter, setClassificationFilter] = useState('ALL');
   const [textFilter, setTextFilter] = useState('');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
@@ -55,24 +56,30 @@ export function InteractionsTab({ interactions }: InteractionsTabProps) {
       <div className="tab-empty-state">
         <Icon name="clipboardList" width={26} height={26} />
         <h3>Sin historial de gestiones</h3>
-        <p>
-          Todavía no se registran gestiones para este cliente. El registro de nuevas
-          gestiones no está habilitado en esta fase de consulta.
-        </p>
+        <p>Todavía no se registran gestiones para este cliente.</p>
+        {onNewInteraction && (
+          <button type="button" className="btn-primary" onClick={onNewInteraction}>
+            <Icon name="plus" width={16} height={16} />
+            <span>Nueva gestión</span>
+          </button>
+        )}
       </div>
     );
   }
 
   return (
     <div className="tab-stack">
-      <div className="tab-intro-bar">
+      <div className="tab-intro-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <h2>Historial cronológico de gestiones ({filteredInteractions.length})</h2>
-          <p>
-            Registros de solo lectura provenientes del historial CRM. No se permite crear
-            ni modificar gestiones desde esta vista.
-          </p>
+          <p>Registros provenientes del historial CRM y gestiones operativas registradas.</p>
         </div>
+        {onNewInteraction && (
+          <button type="button" className="btn-primary" onClick={onNewInteraction}>
+            <Icon name="plus" width={16} height={16} />
+            <span>Nueva gestión</span>
+          </button>
+        )}
       </div>
 
       <div className="tab-filter-bar" role="region" aria-label="Filtros de gestiones">

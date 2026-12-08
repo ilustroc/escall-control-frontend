@@ -1,168 +1,254 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { useDemoStore } from '../../context/DemoStoreContext';
-import { DEMO_PORTFOLIOS } from '../../mocks/centralDemoData';
 import { useAppRouter } from '../../router/RouterContext';
-import type { GlobalInteractionRecord } from '../../types/domain';
-import { downloadCsvFile } from '../../utils/fileParsers';
+import { isApiMode } from '../../services/apiConfig';
+import { interactionsService } from '../../services/interactionsService';
+import type {
+  InteractionApiItem,
+  InteractionListFilters,
+  OfficialTypificationGroup,
+} from '../../services/interactionsService';
 import { formatDatePE } from '../../utils/formatters';
 import type { Session } from '../auth/demoAuth';
+import { NewInteractionModal } from './NewInteractionModal';
+
+const COLOR_BADGE: Record<'green' | 'orange' | 'red', string> = {
+  green: 'status-pill--success',
+  orange: 'status-pill--warning',
+  red: 'status-pill--error',
+};
 
 export function InteractionsPage({ session }: { session: Session }) {
-  const { interactions, advisors } = useDemoStore();
+  const { interactions: demoInteractions } = useDemoStore();
   const { navigate } = useAppRouter();
 
-  const [query, setQuery] = useState('');
-  const [dateFilter, setDateFilter] = useState('');
+  const [items, setItems] = useState<InteractionApiItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [lastPage, setLastPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [portfolios, setPortfolios] = useState<Array<{ id: string; code: string; name: string }>>([]);
+  const [typGroups, setTypGroups] = useState<OfficialTypificationGroup[]>([]);
+
+  // Filtros server-side
+  const [search, setSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [portfolioFilter, setPortfolioFilter] = useState('ALL');
-  const [advisorFilter, setAdvisorFilter] = useState('ALL');
-  const [classFilter, setClassFilter] = useState('ALL');
-  const [resultFilter, setResultFilter] = useState('ALL');
-  const [sortAsc, setSortAsc] = useState(false);
+  const [contactTypeFilter, setContactTypeFilter] = useState('ALL');
+  const [typificationFilter, setTypificationFilter] = useState('ALL');
+  const [sourceFilter, setSourceFilter] = useState('ALL');
+  const [perPage, setPerPage] = useState<15 | 25 | 50 | 100>(25);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<GlobalInteractionRecord | null>(null);
-  const [exportNotice, setExportNotice] = useState('');
 
-  const pageSize = 8;
+  const [selected, setSelected] = useState<InteractionApiItem | null>(null);
+  const [showNewModal, setShowNewModal] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
-  const scopedInteractions = useMemo(() => {
-    if (session.role === 'Asesor' && session.advisorId) {
-      return interactions.filter((i) => i.advisorId === session.advisorId);
+  useEffect(() => {
+    if (!isApiMode()) return;
+    void Promise.all([
+      interactionsService.fetchPortfolios().then(setPortfolios).catch(() => []),
+      interactionsService.fetchOfficialTypifications().then(setTypGroups).catch(() => []),
+    ]);
+  }, []);
+
+  const buildFilters = useCallback((): InteractionListFilters => ({
+    page,
+    per_page: perPage,
+    search: search.trim() || undefined,
+    from: fromDate || undefined,
+    to: toDate || undefined,
+    portfolio_id: portfolioFilter !== 'ALL' ? portfolioFilter : undefined,
+    contact_type: contactTypeFilter !== 'ALL' ? contactTypeFilter : undefined,
+    typification_code: typificationFilter !== 'ALL' ? typificationFilter : undefined,
+    source_system: sourceFilter !== 'ALL' ? sourceFilter : undefined,
+  }), [page, perPage, search, fromDate, toDate, portfolioFilter, contactTypeFilter, typificationFilter, sourceFilter]);
+
+  const loadInteractions = useCallback(async () => {
+    if (!isApiMode()) {
+      const mapped: InteractionApiItem[] = demoInteractions.map((d) => ({
+        id: d.id,
+        clientId: d.clientId,
+        documentNumber: d.clientDni,
+        clientName: d.clientName,
+        portfolioId: null,
+        portfolioName: d.portfolio,
+        portfolioCodeRaw: null,
+        clientAccountId: null,
+        accountNumber: d.operationCode,
+        phone: d.phone,
+        advisorId: d.advisorId,
+        advisorName: d.advisorName,
+        createdByUserId: null,
+        createdByUserName: null,
+        managedAt: `${d.date}T${d.time}:00`,
+        date: d.date,
+        time: d.time,
+        channel: 'call',
+        contactResultId: null,
+        typificationCode: null,
+        typificationDescription: d.result,
+        typificationRaw: d.result,
+        contactType: d.classification,
+        weight: null,
+        color: d.classification.includes('EFECTIVO') && !d.classification.includes('NO') ? 'green' : d.classification.includes('NO CONTACTO') ? 'red' : 'orange',
+        observation: d.observation,
+        nextCallAt: null,
+        commitmentDate: null,
+        commitmentAmount: null,
+        sourceSystem: 'demo',
+        isDemo: true,
+      }));
+      setItems(mapped.slice((page - 1) * perPage, page * perPage));
+      setTotal(mapped.length);
+      setLastPage(Math.max(1, Math.ceil(mapped.length / perPage)));
+      return;
     }
-    return interactions;
-  }, [interactions, session.role, session.advisorId]);
 
-  const classifications = useMemo(
-    () => Array.from(new Set(scopedInteractions.map((i) => i.classification))),
-    [scopedInteractions]
-  );
-  const results = useMemo(
-    () => Array.from(new Set(scopedInteractions.map((i) => i.result))),
-    [scopedInteractions]
-  );
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await interactionsService.listInteractions(buildFilters());
+      setItems(res.data ?? []);
+      setTotal(res.meta?.total ?? 0);
+      setLastPage(res.meta?.last_page ?? 1);
+    } catch (err) {
+      setItems([]);
+      setTotal(0);
+      setError(err instanceof Error ? err.message : 'Error al consultar gestiones.');
+    } finally {
+      setLoading(false);
+    }
+  }, [buildFilters, demoInteractions, page, perPage]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = scopedInteractions.filter((item) => {
-      if (dateFilter && item.date !== dateFilter) return false;
-      if (portfolioFilter !== 'ALL' && item.portfolio !== portfolioFilter) return false;
-      if (advisorFilter !== 'ALL' && item.advisorId !== advisorFilter) return false;
-      if (classFilter !== 'ALL' && item.classification !== classFilter) return false;
-      if (resultFilter !== 'ALL' && item.result !== resultFilter) return false;
-      if (q) {
-        const hay =
-          `${item.clientDni} ${item.clientName} ${item.operationCode} ${item.phone} ${item.observation}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-    return [...list].sort((a, b) => {
-      const cmp = `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
-      return sortAsc ? cmp : -cmp;
-    });
-  }, [
-    scopedInteractions,
-    query,
-    dateFilter,
-    portfolioFilter,
-    advisorFilter,
-    classFilter,
-    resultFilter,
-    sortAsc,
-  ]);
+  useEffect(() => {
+    void loadInteractions();
+  }, [loadInteractions]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
-
-  const handleExportCsv = () => {
-    downloadCsvFile(
-      `escall_gestiones_${new Date().toISOString().slice(0, 10)}.csv`,
-      [
-        'Fecha',
-        'Hora',
-        'DNI',
-        'Cliente',
-        'Cartera',
-        'Operacion',
-        'Telefono',
-        'Asesor',
-        'Tipificacion',
-        'Resultado',
-        'Observacion',
-      ],
-      filtered.map((r) => [
-        formatDatePE(r.date),
-        r.time,
-        r.clientDni,
-        r.clientName,
-        r.portfolio,
-        r.operationCode,
-        r.phone,
-        r.advisorName,
-        r.classification,
-        r.result,
-        r.observation,
-      ])
-    );
-    setExportNotice(`CSV descargado (${filtered.length} registros).`);
-    setTimeout(() => setExportNotice(''), 3500);
+  const handleExport = async () => {
+    if (!isApiMode()) return;
+    setExporting(true);
+    try {
+      await interactionsService.exportInteractionsCsv(buildFilters());
+      setFeedback(`CSV exportado (${total.toLocaleString('es-PE')} registros filtrados).`);
+      setTimeout(() => setFeedback(null), 4000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo exportar CSV.');
+    } finally {
+      setExporting(false);
+    }
   };
+
+  const handleResetFilters = () => {
+    setSearch('');
+    setFromDate('');
+    setToDate('');
+    setPortfolioFilter('ALL');
+    setContactTypeFilter('ALL');
+    setTypificationFilter('ALL');
+    setSourceFilter('ALL');
+    setPage(1);
+  };
+
+  const allTypifications = typGroups.flatMap((g) => g.results);
 
   return (
     <div className="module-page">
       <header className="module-page-header">
-        <h1 className="module-page-title">Gestiones</h1>
+        <div>
+          <h1 className="module-page-title">Gestiones</h1>
+          <p className="cell-subtext">
+            Total filtrado: <strong>{total.toLocaleString('es-PE')}</strong> registros
+          </p>
+        </div>
 
         <div className="module-header-actions">
+          {isApiMode() && (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setShowNewModal(true)}
+            >
+              <Icon name="plus" width={16} height={16} />
+              <span>Nueva gestión</span>
+            </button>
+          )}
           <button
             type="button"
             className="btn-secondary-outline"
-            disabled={filtered.length === 0}
-            onClick={handleExportCsv}
+            disabled={exporting || total === 0}
+            onClick={() => void handleExport()}
           >
             <Icon name="download" width={16} height={16} />
-            <span>Exportar CSV ({filtered.length})</span>
+            <span>{exporting ? 'Exportando…' : 'Exportar CSV'}</span>
           </button>
         </div>
       </header>
 
-      {exportNotice && (
+      {feedback && (
         <div className="inline-feedback inline-feedback--success" role="status">
           <Icon name="checkCircle" width={16} height={16} />
-          <span>{exportNotice}</span>
+          <span>{feedback}</span>
         </div>
       )}
 
-      <section className="module-toolbar-card" aria-label="Filtros de gestiones">
-        <div className="toolbar-filters-row">
-          <label className="filter-field filter-field--grow">
-            <span>Buscar</span>
+      {error && (
+        <div className="inline-feedback inline-feedback--error" role="alert">
+          <Icon name="alertTriangle" width={16} height={16} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <section className="module-toolbar-card">
+        <div className="module-filters-row">
+          <div className="filter-field filter-field--grow">
+            <label htmlFor="int-search">DNI, titular, operación o teléfono</label>
             <input
+              id="int-search"
               type="search"
-              placeholder="DNI, cliente, operación o teléfono"
-              value={query}
+              value={search}
               onChange={(e) => {
-                setQuery(e.target.value);
+                setSearch(e.target.value);
                 setPage(1);
               }}
+              placeholder="Buscar por DNI, nombre, código o teléfono…"
             />
-          </label>
+          </div>
 
-          <label className="filter-field">
-            <span>Fecha</span>
+          <div className="filter-field">
+            <label htmlFor="int-from">Desde</label>
             <input
+              id="int-from"
               type="date"
-              value={dateFilter}
+              value={fromDate}
               onChange={(e) => {
-                setDateFilter(e.target.value);
+                setFromDate(e.target.value);
                 setPage(1);
               }}
             />
-          </label>
+          </div>
 
-          <label className="filter-field">
-            <span>Cartera</span>
+          <div className="filter-field">
+            <label htmlFor="int-to">Hasta</label>
+            <input
+              id="int-to"
+              type="date"
+              value={toDate}
+              onChange={(e) => {
+                setToDate(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+
+          <div className="filter-field">
+            <label htmlFor="int-portfolio">Cartera</label>
             <select
+              id="int-portfolio"
               value={portfolioFilter}
               onChange={(e) => {
                 setPortfolioFilter(e.target.value);
@@ -170,163 +256,203 @@ export function InteractionsPage({ session }: { session: Session }) {
               }}
             >
               <option value="ALL">Todas</option>
-              {DEMO_PORTFOLIOS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {portfolios.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
                 </option>
               ))}
             </select>
-          </label>
+          </div>
 
-          {session.role !== 'Asesor' && (
-            <label className="filter-field">
-              <span>Asesor</span>
-              <select
-                value={advisorFilter}
-                onChange={(e) => {
-                  setAdvisorFilter(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="ALL">Todos</option>
-                {advisors.map((a) => (
-                  <option key={a.advisorId} value={a.advisorId}>
-                    {a.advisorName}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          <label className="filter-field">
-            <span>Tipificación</span>
+          <div className="filter-field">
+            <label htmlFor="int-ctype">Tipo de contacto</label>
             <select
-              value={classFilter}
+              id="int-ctype"
+              value={contactTypeFilter}
               onChange={(e) => {
-                setClassFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="ALL">Todas</option>
-              {classifications.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="filter-field">
-            <span>Resultado</span>
-            <select
-              value={resultFilter}
-              onChange={(e) => {
-                setResultFilter(e.target.value);
+                setContactTypeFilter(e.target.value);
                 setPage(1);
               }}
             >
               <option value="ALL">Todos</option>
-              {results.map((r) => (
-                <option key={r} value={r}>
-                  {r}
+              <option value="CONTACTO EFECTIVO">Contacto efectivo</option>
+              <option value="CONTACTO NO EFECTIVO">Contacto no efectivo</option>
+              <option value="NO CONTACTO">No contacto</option>
+            </select>
+          </div>
+
+          <div className="filter-field">
+            <label htmlFor="int-tip">Tipificación</label>
+            <select
+              id="int-tip"
+              value={typificationFilter}
+              onChange={(e) => {
+                setTypificationFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">Todas (17 oficiales)</option>
+              {allTypifications.map((t) => (
+                <option key={t.code} value={t.code}>
+                  {t.code} — {t.description}
                 </option>
               ))}
             </select>
-          </label>
+          </div>
+
+          <div className="filter-field">
+            <label htmlFor="int-source">Origen</label>
+            <select
+              id="int-source"
+              value={sourceFilter}
+              onChange={(e) => {
+                setSourceFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">Todos</option>
+              <option value="escarperu_production.gestiones_sp">Escall-Production (CRM)</option>
+              <option value="control_manual">Registro manual</option>
+            </select>
+          </div>
+
+          <div className="filter-field">
+            <label htmlFor="int-perpage">Por página</label>
+            <select
+              id="int-perpage"
+              value={perPage}
+              onChange={(e) => {
+                setPerPage(Number(e.target.value) as 15 | 25 | 50 | 100);
+                setPage(1);
+              }}
+            >
+              <option value={15}>15</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+          </div>
+
+          <div className="filter-field filter-field--action">
+            <button type="button" className="btn-ghost-sm" onClick={handleResetFilters}>
+              Limpiar
+            </button>
+          </div>
         </div>
       </section>
 
-      <section className="module-card" aria-labelledby="interactions-table-title">
-        <div className="module-card-header">
-          <h2 id="interactions-table-title" className="module-card-title">
-            Historial ({filtered.length})
-          </h2>
-
-          <button
-            type="button"
-            className="btn-ghost-sm"
-            onClick={() => setSortAsc((prev) => !prev)}
-          >
-            <Icon name="arrowUpDown" width={14} height={14} />
-            <span>{sortAsc ? 'Más antiguo primero' : 'Más reciente primero'}</span>
-          </button>
-        </div>
-
-        <div className="table-scroll-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Fecha y hora</th>
-                <th>DNI</th>
-                <th>Cliente</th>
-                <th>Operación</th>
-                <th>Teléfono</th>
-                <th>Asesor</th>
-                <th>Tipificación</th>
-                <th>Resultado</th>
-                <th>Observación</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paged.map((row) => (
-                <tr
-                  key={row.id}
-                  className="row-clickable"
-                  onClick={() => setSelected(row)}
-                >
-                  <td className="mono-cell">{formatDatePE(`${row.date} ${row.time}`)}</td>
-                  <td className="mono-cell">{row.clientDni}</td>
-                  <td>
-                    <strong>{row.clientName}</strong>
-                  </td>
-                  <td className="mono-cell">{row.operationCode}</td>
-                  <td className="mono-cell">{row.phone}</td>
-                  <td>{row.advisorName}</td>
-                  <td>
-                    <span className="status-pill status-pill--info">
-                      {row.classification}
-                    </span>
-                  </td>
-                  <td>{row.result}</td>
-                  <td className="cell-truncate">{row.observation}</td>
-                </tr>
-              ))}
-              {paged.length === 0 && (
+      <section className="module-card">
+        {loading ? (
+          <div className="clients-state-card" role="status">
+            <Icon name="spinner" width={24} height={24} className="spin-icon state-icon-primary" />
+            <p>Cargando gestiones…</p>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="clients-state-card">
+            <p>No se encontraron gestiones con los filtros aplicados.</p>
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
                 <tr>
-                  <td colSpan={9} className="table-empty-cell">
-                    No se encontraron gestiones.
-                  </td>
+                  <th>Fecha / Hora</th>
+                  <th>Documento</th>
+                  <th>Titular</th>
+                  <th>Cartera</th>
+                  <th>Operación</th>
+                  <th>Teléfono</th>
+                  <th>Tipificación</th>
+                  <th>Contacto</th>
+                  <th>Asesor / Usuario</th>
+                  <th>Acciones</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {totalPages > 1 && (
-          <div className="pagination-bar">
-            <span>
-              Página {page} de {totalPages}
-            </span>
-            <div className="pagination-controls">
-              <button
-                type="button"
-                className="btn-ghost-sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                Anterior
-              </button>
-              <button
-                type="button"
-                className="btn-ghost-sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Siguiente
-              </button>
-            </div>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <div>{item.date ? formatDatePE(item.date) : '—'}</div>
+                      <div className="cell-subtext">{item.time ?? '—'}</div>
+                    </td>
+                    <td>
+                      <strong>{item.documentNumber}</strong>
+                    </td>
+                    <td>
+                      {item.clientId ? (
+                        <button
+                          type="button"
+                          className="btn-link-inline"
+                          onClick={() => navigate(`/clientes/${item.clientId}`)}
+                        >
+                          {item.clientName}
+                        </button>
+                      ) : (
+                        item.clientName
+                      )}
+                    </td>
+                    <td>
+                      <div>{item.portfolioName}</div>
+                      {item.portfolioCodeRaw && (
+                        <div className="cell-subtext">{item.portfolioCodeRaw}</div>
+                      )}
+                    </td>
+                    <td>{item.accountNumber ?? '—'}</td>
+                    <td>{item.phone ?? '—'}</td>
+                    <td>
+                      <div>
+                        <strong>{item.typificationCode ?? '—'}</strong> · {item.typificationDescription}
+                      </div>
+                      {item.weight !== null && (
+                        <div className="cell-subtext">Peso {item.weight}</div>
+                      )}
+                    </td>
+                    <td>
+                      <span className={`status-pill ${COLOR_BADGE[item.color] ?? 'status-pill--neutral'}`}>
+                        {item.contactType}
+                      </span>
+                    </td>
+                    <td>{item.advisorName}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn-ghost-sm"
+                        onClick={() => setSelected(item)}
+                      >
+                        Detalle
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
+
+        <footer className="pagination-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+          <span className="cell-subtext">
+            Página <strong>{page}</strong> de <strong>{lastPage}</strong> · Total:{' '}
+            <strong>{total.toLocaleString('es-PE')}</strong>
+          </span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              className="btn-secondary-outline"
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              className="btn-secondary-outline"
+              disabled={page >= lastPage || loading}
+              onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+            >
+              Siguiente
+            </button>
+          </div>
+        </footer>
       </section>
 
       {selected && (
@@ -335,84 +461,80 @@ export function InteractionsPage({ session }: { session: Session }) {
             className="modal-panel"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="interaction-detail-title"
             onClick={(e) => e.stopPropagation()}
           >
             <header className="modal-header">
               <div>
-                <h2 id="interaction-detail-title">Detalle de gestión</h2>
-                <p className="cell-subtext">{selected.id} · Solo lectura</p>
+                <h2>Detalle de gestión #{selected.id}</h2>
+                <p className="cell-subtext">
+                  {selected.date ? formatDatePE(selected.date) : '—'} {selected.time ?? ''} · Origen:{' '}
+                  {selected.sourceSystem}
+                </p>
               </div>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Cerrar detalle de gestión"
-                onClick={() => setSelected(null)}
-              >
+              <button type="button" className="icon-button" onClick={() => setSelected(null)}>
                 <Icon name="close" width={18} height={18} />
               </button>
             </header>
 
-            <div className="detail-grid-2">
-              <div>
-                <span className="detail-label">Cliente</span>
-                <p>
-                  <strong>{selected.clientName}</strong> · DNI {selected.clientDni}
-                </p>
-              </div>
-              <div>
-                <span className="detail-label">Fecha y hora</span>
-                <p className="mono-cell">{formatDatePE(`${selected.date} ${selected.time}`)}</p>
-              </div>
-              <div>
-                <span className="detail-label">Operación / Cartera</span>
-                <p>
-                  {selected.operationCode} · {selected.portfolio}
-                </p>
-              </div>
-              <div>
-                <span className="detail-label">Teléfono</span>
-                <p className="mono-cell">{selected.phone}</p>
-              </div>
-              <div>
-                <span className="detail-label">Asesor</span>
-                <p>{selected.advisorName}</p>
-              </div>
-              <div>
-                <span className="detail-label">Tipificación / Resultado</span>
-                <p>
-                  {selected.classification} — {selected.result}
-                </p>
-              </div>
+            <div className="detail-box-full" style={{ marginTop: 0 }}>
+              <span className="detail-label">Titular y cartera</span>
+              <p>
+                <strong>{selected.documentNumber}</strong> — {selected.clientName} ·{' '}
+                {selected.portfolioName}
+                {selected.portfolioCodeRaw ? ` (Campaña: ${selected.portfolioCodeRaw})` : ''}
+              </p>
             </div>
 
             <div className="detail-box-full">
+              <span className="detail-label">Tipificación oficial</span>
+              <p>
+                <strong>{selected.typificationCode ?? '—'}</strong> — {selected.typificationDescription}{' '}
+                ({selected.contactType}
+                {selected.weight !== null ? ` · Peso ${selected.weight}` : ''})
+              </p>
+              {selected.typificationRaw && (
+                <p className="cell-subtext">Original en origen: {selected.typificationRaw}</p>
+              )}
+            </div>
+
+            {(selected.commitmentDate || selected.commitmentAmount !== null) && (
+              <div className="detail-box-full">
+                <span className="detail-label">Compromiso de pago</span>
+                <p>
+                  Fecha: <strong>{selected.commitmentDate ?? '—'}</strong> · Monto:{' '}
+                  <strong>
+                    {selected.commitmentAmount !== null
+                      ? `S/ ${selected.commitmentAmount.toFixed(2)}`
+                      : '—'}
+                  </strong>
+                </p>
+              </div>
+            )}
+
+            <div className="detail-box-full">
               <span className="detail-label">Observación</span>
-              <p>{selected.observation}</p>
+              <p>{selected.observation || 'Sin observación registrada.'}</p>
             </div>
 
             <footer className="modal-footer">
-              <button
-                type="button"
-                className="btn-primary-action"
-                onClick={() => {
-                  const id = selected.clientId;
-                  setSelected(null);
-                  navigate(`/clientes/${id}`);
-                }}
-              >
-                Ver cliente
-              </button>
-              <button
-                type="button"
-                className="btn-secondary-outline"
-                onClick={() => setSelected(null)}
-              >
+              <button type="button" className="btn-secondary-outline" onClick={() => setSelected(null)}>
                 Cerrar
               </button>
             </footer>
           </section>
         </div>
+      )}
+
+      {showNewModal && (
+        <NewInteractionModal
+          session={session}
+          onClose={() => setShowNewModal(false)}
+          onCreated={() => {
+            setFeedback('Gestión registrada correctamente.');
+            setTimeout(() => setFeedback(null), 4000);
+            void loadInteractions();
+          }}
+        />
       )}
     </div>
   );

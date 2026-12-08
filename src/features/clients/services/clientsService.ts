@@ -177,7 +177,7 @@ function mapBackendDetailToClient(d: BackendClientDetail): Client {
     reportedTotalDebt: d.totalDebt,
     reportedPendingBalance: d.accounts[0]?.pendingBalance ?? d.totalDebt,
     reportedCurrency: 'PEN',
-    isDemoRecord: true,
+    isDemoRecord: false,
     operations: d.accounts.map((acc) => ({
       id: String(acc.id),
       operationCode: acc.accountNumber,

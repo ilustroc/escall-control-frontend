@@ -20,7 +20,7 @@ export interface SyncJobRecord {
   updatedCount: number;
   observedCount: number;
   errorMessage: string | null;
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export interface AdvisorPerformanceRecord {
@@ -37,7 +37,7 @@ export interface AdvisorPerformanceRecord {
   coveragePctDemo: number;
   productivityScoreDemo: number;
   weeklyTrendDemo: number[];
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export interface GlobalInteractionRecord {
@@ -55,7 +55,7 @@ export interface GlobalInteractionRecord {
   classification: string;
   result: string;
   observation: string;
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export type PromiseStatus = 'Pendiente' | 'Cumplida' | 'Vencida' | 'Incumplida';
@@ -75,7 +75,7 @@ export interface GlobalPromiseRecord {
   advisorName: string;
   status: PromiseStatus;
   observation: string | null;
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export type PaymentReconciliationStatus = 'Registrado' | 'Conciliado' | 'Observado';
@@ -97,7 +97,7 @@ export interface GlobalPaymentRecord {
   advisorName: string;
   status: PaymentReconciliationStatus;
   observation: string | null;
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export type AlertPriority = 'Crítica' | 'Alta' | 'Media' | 'Informativa';
@@ -123,7 +123,7 @@ export interface OperationalAlert {
   status: 'Activa' | 'Reconocida';
   acknowledgedBy?: string;
   acknowledgedAt?: string;
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export type NotificationCategory =
@@ -180,7 +180,7 @@ export interface ImportJobRecord {
   status: ImportStatus;
   observations: string;
   errors: ImportErrorDetail[];
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export interface AdminUserRecord {
@@ -193,7 +193,7 @@ export interface AdminUserRecord {
   advisorId?: string;
   lastAccess: string | null;
   createdAt: string;
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export interface UserAuditEntry {
@@ -238,7 +238,7 @@ export interface DocumentTemplateRecord {
   /** Base64 de archivo .docx subido en sesión demo (si el usuario cargó uno real) */
   docxBase64?: string;
   versions: TemplateVersionEntry[];
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export type DocumentGenStatus =
@@ -272,7 +272,7 @@ export interface GeneratedDocumentRecord {
   errorMessage?: string | null;
   /** Payload de variables usado para poder regenerar/descargar nuevamente */
   variablesPayload: Record<string, string>;
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export interface SystemParametersState {

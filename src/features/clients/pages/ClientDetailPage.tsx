@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { useAppRouter } from '../../../router/RouterContext';
 import type { Session } from '../../auth/demoAuth';
+import { isApiMode } from '../../../services/apiConfig';
+import { NewInteractionModal } from '../../interactions/NewInteractionModal';
 import { ClientHeader } from '../components/ClientHeader';
 import { ClientSummaryCards } from '../components/ClientSummaryCards';
 import { ClientTabs } from '../components/ClientTabs';
@@ -26,6 +28,8 @@ export function ClientDetailPage({ clientId, session }: ClientDetailPageProps) {
   const [loading, setLoading] = useState(true);
   const [result, setResult] = useState<ClientDetailResult | null>(null);
   const [activeTab, setActiveTab] = useState<ClientTabId>('resumen');
+  const [showNewInteraction, setShowNewInteraction] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +57,7 @@ export function ClientDetailPage({ clientId, session }: ClientDetailPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [clientId, session.role, session.advisorId, setDetailTitle]);
+  }, [clientId, session.role, session.advisorId, setDetailTitle, reloadTick]);
 
   const tabs: ClientTabItem[] = useMemo(() => {
     if (!result || result.status !== 'found') return [];
@@ -141,10 +145,25 @@ export function ClientDetailPage({ clientId, session }: ClientDetailPageProps) {
 
   return (
     <div className="client-detail-page">
-      <ClientHeader
-        client={client}
-        onNewSearch={() => navigate('/clientes')}
-      />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ flex: 1 }}>
+          <ClientHeader
+            client={client}
+            onNewSearch={() => navigate('/clientes')}
+          />
+        </div>
+        {isApiMode() && (
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ marginTop: 8 }}
+            onClick={() => setShowNewInteraction(true)}
+          >
+            <Icon name="plus" width={16} height={16} />
+            <span>Nueva gestión</span>
+          </button>
+        )}
+      </div>
 
       <ClientSummaryCards client={client} />
 
@@ -168,7 +187,10 @@ export function ClientDetailPage({ clientId, session }: ClientDetailPageProps) {
           )}
           {activeTab === 'telefonos' && <PhonesTab phones={client.phones} />}
           {activeTab === 'gestiones' && (
-            <InteractionsTab interactions={client.interactions} />
+            <InteractionsTab
+              interactions={client.interactions}
+              onNewInteraction={isApiMode() ? () => setShowNewInteraction(true) : undefined}
+            />
           )}
           {activeTab === 'promesas' && (
             <PromisesTab promises={client.promises} />
@@ -182,6 +204,15 @@ export function ClientDetailPage({ clientId, session }: ClientDetailPageProps) {
           )}
         </div>
       </section>
+
+      {showNewInteraction && (
+        <NewInteractionModal
+          session={session}
+          preselectedClient={client}
+          onClose={() => setShowNewInteraction(false)}
+          onCreated={() => setReloadTick((t) => t + 1)}
+        />
+      )}
     </div>
   );
 }

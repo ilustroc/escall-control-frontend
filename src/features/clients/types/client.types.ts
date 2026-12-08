@@ -138,7 +138,7 @@ export interface Client {
   payments: Payment[];
   documents: ClientDocument[];
   /** Marca explícita de registro ficticio de demostración */
-  isDemoRecord: true;
+  isDemoRecord: boolean;
 }
 
 export interface ClientSearchItem {
