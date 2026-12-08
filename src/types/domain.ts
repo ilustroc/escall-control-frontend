@@ -229,6 +229,7 @@ export interface DocumentTemplateRecord {
   description: string;
   documentType: DocumentTemplateType;
   fileName: string;
+  fileExists?: boolean;
   version: string;
   createdAt: string;
   updatedAt: string;
@@ -249,10 +250,7 @@ export type DocumentGenStatus =
   | 'Completado'
   | 'Error';
 
-export type DocumentEngineType =
-  | 'Motor local (jsPDF - Demostración)'
-  | 'Motor local (JSZip DOCX - Demostración)'
-  | 'iLovePDF API (Pendiente de configuración)';
+export type DocumentEngineType = string;
 
 export interface GeneratedDocumentRecord {
   id: string;

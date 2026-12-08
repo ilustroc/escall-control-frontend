@@ -9,9 +9,12 @@ import {
   triggerBlobDownload,
 } from '../../utils/documentEngine';
 import { formatDatePE } from '../../utils/formatters';
+import { isApiMode } from '../../services/apiConfig';
+import { documentService } from '../../services/documentService';
 
 function formatEngineLabel(engine: string): string {
-  if (engine.includes('iLovePDF')) return 'iLovePDF (Sin configurar)';
+  if (engine.includes('iLovePDF')) return 'iLovePDF API';
+  if (engine === 'PHPWord') return 'PHPWord';
   if (engine.includes('DOCX')) return 'Generador Word local';
   return 'Generador PDF local';
 }
@@ -36,6 +39,15 @@ export function DocumentHistoryPage() {
   );
 
   const handleDownload = async (doc: GeneratedDocumentRecord) => {
+    if (isApiMode()) {
+      try {
+        triggerBlobDownload(await documentService.download(doc.id), `${doc.code}.${doc.format.toLowerCase()}`);
+        setFeedback(`${doc.code}.${doc.format.toLowerCase()} descargado.`);
+      } catch (err) {
+        setFeedback(err instanceof Error ? err.message : 'No se pudo descargar el documento.');
+      }
+      return;
+    }
     if (doc.format === 'PDF') {
       const blob = generateLocalPdfBlob({
         title: doc.templateName,
@@ -60,6 +72,10 @@ export function DocumentHistoryPage() {
   };
 
   const handleRetryWithLocal = (doc: GeneratedDocumentRecord) => {
+    if (isApiMode()) {
+      setFeedback('Abra la plantilla y vuelva a generar el documento. El detalle del error se muestra aquí.');
+      return;
+    }
     const blob = generateLocalPdfBlob({
       title: doc.templateName,
       code: doc.code,
@@ -214,7 +230,7 @@ export function DocumentHistoryPage() {
                           className="table-action-link table-action-link--success"
                           onClick={() => handleRetryWithLocal(doc)}
                         >
-                          Reintentar
+                          {isApiMode() ? 'Ver error' : 'Reintentar'}
                         </button>
                       )}
                     </div>
@@ -305,7 +321,7 @@ export function DocumentHistoryPage() {
                   onClick={() => handleRetryWithLocal(selected)}
                 >
                   <Icon name="refresh" width={16} height={16} />
-                  <span>Reintentar con motor local</span>
+                  <span>{isApiMode() ? 'Ver indicación' : 'Reintentar con motor local'}</span>
                 </button>
               )}
               <button

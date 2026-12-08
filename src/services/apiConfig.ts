@@ -98,7 +98,9 @@ export async function apiFetch<T>(
   const isFormData = options?.body instanceof FormData;
   const headers = new Headers(options?.headers ?? {});
   headers.set('Accept', 'application/json');
-  if (!isFormData && !headers.has('Content-Type')) {
+  if (isFormData) {
+    headers.delete('Content-Type');
+  } else if (!headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (token && !headers.has('Authorization')) {
@@ -118,8 +120,11 @@ export async function apiFetch<T>(
       : null;
 
     if (!response.ok) {
+      const errors = payload && typeof payload.errors === 'object' && payload.errors
+        ? Object.values(payload.errors).flat().join(' ')
+        : '';
       const msg =
-        (payload && typeof payload.message === 'string' && payload.message) ||
+        (payload && typeof payload.message === 'string' && payload.message) || errors ||
         `Error HTTP ${response.status} al consultar ${endpoint}.`;
       if (response.status === 401) {
         clearAuthToken();
@@ -153,7 +158,13 @@ export async function apiDownloadBlob(endpoint: string): Promise<Blob> {
   }
   const response = await fetch(buildApiUrl(endpoint), { headers });
   if (!response.ok) {
-    throw new ApiError(`Error HTTP ${response.status} al descargar archivo.`, response.status);
+    const payload = (response.headers.get('content-type') ?? '').includes('application/json')
+      ? await response.json().catch(() => null)
+      : null;
+    throw new ApiError(
+      payload && typeof payload.message === 'string' ? payload.message : `Error HTTP ${response.status} al descargar archivo.`,
+      response.status
+    );
   }
   return await response.blob();
 }

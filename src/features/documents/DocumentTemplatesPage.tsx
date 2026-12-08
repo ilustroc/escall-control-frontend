@@ -48,11 +48,11 @@ const PROGRESS_MAP: Record<DocumentGenStatus, number> = {
   'Generando Word': 65,
   'Convirtiendo a PDF': 85,
   Completado: 100,
-  Error: 100,
+  Error: 0,
 };
 
 export function DocumentTemplatesPage({ session }: { session: Session }) {
-  const { templates, addTemplate, updateTemplate, addGeneratedDocument } = useDemoStore();
+  const { templates, addTemplate, updateTemplate, addGeneratedDocument, reloadStore } = useDemoStore();
   const { navigate } = useAppRouter();
   const docxInputRef = useRef<HTMLInputElement>(null);
 
@@ -67,6 +67,8 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
   const [formDesc, setFormDesc] = useState('');
   const [formType, setFormType] = useState<DocumentTemplateType>('Constancia interna de pago');
   const [uploadedFileName, setUploadedFileName] = useState('');
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
   const [uploadedBase64, setUploadedBase64] = useState<string | undefined>(undefined);
   const [detectedVars, setDetectedVars] = useState<string[]>([]);
   const [docxPreviewText, setDocxPreviewText] = useState('');
@@ -77,35 +79,38 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
   const [genTpl, setGenTpl] = useState<DocumentTemplateRecord | null>(null);
   const [clientOptions, setClientOptions] = useState<TemplateClientOption[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string>('');
+  const [clientSearch, setClientSearch] = useState('');
+  const [generating, setGenerating] = useState(false);
   const [genStatus, setGenStatus] = useState<DocumentGenStatus>('Pendiente');
 
   useEffect(() => {
-    if (!genTpl || !isApiMode()) return;
+    if (!genTpl || !isApiMode() || clientSearch.trim().length < 2) {
+      setClientOptions([]);
+      return;
+    }
     let active = true;
-    void apiFetch<{ data: Array<Record<string, unknown>> }>('/api/clients?per_page=30')
+    const timer = setTimeout(() => void apiFetch<{ data: Array<Record<string, unknown>> }>(`/api/clients?per_page=20&search=${encodeURIComponent(clientSearch.trim())}`)
       .then((res) => {
         if (!active) return;
         const mapped: TemplateClientOption[] = (res.data ?? []).map((c) => ({
           id: String(c.id ?? ''),
           documentNumber: String(c.documentNumber ?? '—'),
           fullName: String(c.fullName ?? 'Sin información'),
-          portfolio: String(c.portfolio ?? 'Sin cartera'),
+          portfolio: String(c.portfolioName ?? 'Sin cartera'),
           operationCode: String(c.primaryOperationCode ?? 'Sin información'),
           advisorName: String(c.assignedAdvisorName ?? 'Sin asignar'),
           reportedDebt: c.reportedTotalDebt !== null && c.reportedTotalDebt !== undefined ? Number(c.reportedTotalDebt) : null,
         }));
         setClientOptions(mapped);
-        if (mapped[0] && !selectedClientId) {
-          setSelectedClientId(mapped[0].id);
-        }
       })
       .catch(() => {
         if (active) setClientOptions([]);
-      });
+      }), 300);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [genTpl, selectedClientId]);
+  }, [genTpl, clientSearch]);
   const [genError, setGenError] = useState('');
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [lastPdfBlob, setLastPdfBlob] = useState<Blob | null>(null);
@@ -128,6 +133,7 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
 
   const openCreateModal = (tpl?: DocumentTemplateRecord) => {
     setUploadError('');
+    setUploadedFile(null);
     setDocxPreviewText('');
     if (tpl) {
       setEditingId(tpl.id);
@@ -159,6 +165,7 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
     }
     try {
       const inspected = await inspectDocxTemplateFile(file);
+      setUploadedFile(file);
       setUploadedFileName(file.name);
       setUploadedBase64(inspected.base64);
       setDetectedVars(
@@ -174,10 +181,41 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
     }
   };
 
-  const handleSaveTemplate = (event: FormEvent) => {
+  const handleSaveTemplate = async (event: FormEvent) => {
     event.preventDefault();
     if (!formName.trim() || !formCode.trim()) {
       setUploadError('Complete el nombre y código de la plantilla.');
+      return;
+    }
+
+    if (isApiMode()) {
+      if (!editingId && !uploadedFile) {
+        setUploadError('Seleccione el archivo DOCX original antes de guardar.');
+        return;
+      }
+      if (editingId && templates.find((item) => item.id === editingId)?.fileExists === false && !uploadedFile) {
+        setUploadError('Esta plantilla no tiene archivo físico. Seleccione el DOCX original para repararla.');
+        return;
+      }
+      setSaving(true);
+      setUploadError('');
+      try {
+        const saved = await documentService.saveTemplate({
+          id: editingId ?? undefined,
+          code: formCode.trim(),
+          name: formName.trim(),
+          description: formDesc.trim(),
+          documentType: formType,
+          file: uploadedFile ?? undefined,
+        });
+        reloadStore();
+        setShowCreateModal(false);
+        setFeedback(`Plantilla ${saved.code} guardada (v${saved.version}).`);
+      } catch (err) {
+        setUploadError(err instanceof Error ? err.message : 'No se pudo guardar el archivo Word.');
+      } finally {
+        setSaving(false);
+      }
       return;
     }
 
@@ -246,6 +284,14 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
   };
 
   const handleDownloadTemplateDocx = async (tpl: DocumentTemplateRecord) => {
+    if (isApiMode()) {
+      try {
+        triggerBlobDownload(await documentService.downloadTemplate(tpl.id), tpl.fileName);
+      } catch (err) {
+        setFeedback(err instanceof Error ? err.message : 'Archivo original no disponible.');
+      }
+      return;
+    }
     const sampleVars: Record<string, string> = {};
     tpl.detectedVariables.forEach((v) => {
       sampleVars[v] = v;
@@ -269,6 +315,8 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
     setGenError('');
     setGenStatus('Pendiente');
     setLastDocCode('');
+    setSelectedClientId('');
+    setClientSearch('');
     setGenTpl(tpl);
   };
 
@@ -289,9 +337,47 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
     };
   };
 
-  const handleRunLocalGeneration = async () => {
+  const handleRunLocalGeneration = async (format: 'DOCX' | 'PDF' = 'PDF', synthetic = false) => {
     if (!genTpl) return;
     setGenError('');
+    if (isApiMode()) {
+      if (!synthetic && !selectedClientId) {
+        setGenStatus('Error');
+        setGenError('Busque y seleccione un cliente, o use Probar plantilla con datos sintéticos.');
+        return;
+      }
+      setGenerating(true);
+      setLastDocxBlob(null);
+      setLastPdfBlob(null);
+      setLastDocCode('');
+      if (previewPdfUrl) URL.revokeObjectURL(previewPdfUrl);
+      setPreviewPdfUrl(null);
+      setGenStatus(format === 'PDF' ? 'Convirtiendo a PDF' : 'Generando Word');
+      try {
+        const record = await documentService.generate(genTpl.id, format, selectedClientId, synthetic);
+        const docx = await documentService.download(record.id, 'DOCX');
+        setLastDocxBlob(docx);
+        setLastDocCode(record.code);
+        if (format === 'PDF') {
+          const pdf = await documentService.download(record.id, 'PDF');
+          setLastPdfBlob(pdf);
+          if (previewPdfUrl) URL.revokeObjectURL(previewPdfUrl);
+          setPreviewPdfUrl(URL.createObjectURL(pdf));
+        } else {
+          setLastPdfBlob(null);
+          if (previewPdfUrl) URL.revokeObjectURL(previewPdfUrl);
+          setPreviewPdfUrl(null);
+        }
+        setGenStatus('Completado');
+        reloadStore();
+      } catch (err) {
+        setGenStatus('Error');
+        setGenError(err instanceof Error ? err.message : 'No se pudo generar el documento. Reintente.');
+      } finally {
+        setGenerating(false);
+      }
+      return;
+    }
     const client = clientOptions.find((c) => c.id === selectedClientId) ?? clientOptions[0];
     if (!client) {
       setGenError('Seleccione un cliente válido para generar el documento.');
@@ -359,16 +445,6 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
         err instanceof Error ? err.message : 'No se pudo generar el documento.'
       );
     }
-  };
-
-  const handleTestILovePdf = async () => {
-    setGenStatus('Error');
-    const res = await documentService.requestILovePdfConversion(lastDocCode || 'DOC-PREVIEW');
-    setGenError(
-      res.ok
-        ? ''
-        : 'Conversión externa iLovePDF sin configurar. Utiliza el generador local para obtener el Word o PDF.'
-    );
   };
 
   return (
@@ -441,6 +517,7 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
                   <td>
                     <strong>{tpl.name}</strong>
                     <div className="cell-subtext mono-cell">{tpl.code}</div>
+                    {isApiMode() && tpl.fileExists === false && <div className="cell-subtext">Archivo Word pendiente de carga</div>}
                   </td>
                   <td>{tpl.documentType}</td>
                   <td>
@@ -665,9 +742,9 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
               )}
 
               <footer className="modal-footer">
-                <button type="submit" className="btn-primary-action">
+                <button type="submit" className="btn-primary-action" disabled={saving}>
                   <Icon name="check" width={16} height={16} />
-                  <span>Guardar</span>
+                  <span>{saving ? 'Guardando archivo…' : 'Guardar'}</span>
                 </button>
                 <button
                   type="button"
@@ -774,6 +851,10 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
             </header>
 
             <div className="toolbar-filters-row" style={{ marginBottom: 14 }}>
+              {isApiMode() && <label className="filter-field filter-field--grow">
+                <span>Buscar cliente por nombre o DNI</span>
+                <input value={clientSearch} onChange={(e) => { setClientSearch(e.target.value); setSelectedClientId(''); }} placeholder="Escriba al menos 2 caracteres" />
+              </label>}
               <label className="filter-field filter-field--grow">
                 <span>Cliente</span>
                 <select
@@ -781,7 +862,7 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
                   onChange={(e) => setSelectedClientId(e.target.value)}
                 >
                   {clientOptions.length === 0 && (
-                    <option value="">Cargando clientes reales...</option>
+                    <option value="">{isApiMode() ? 'Busque un cliente' : 'Sin clientes'}</option>
                   )}
                   {clientOptions.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -794,19 +875,24 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
               <button
                 type="button"
                 className="btn-primary-action"
-                onClick={handleRunLocalGeneration}
+                onClick={() => void handleRunLocalGeneration('DOCX')}
+                disabled={generating}
               >
                 <Icon name="play" width={15} height={15} />
-                <span>Generar documento</span>
+                <span>Generar Word</span>
               </button>
 
               <button
                 type="button"
                 className="btn-secondary-outline"
-                onClick={handleTestILovePdf}
+                onClick={() => void handleRunLocalGeneration('PDF')}
+                disabled={generating}
               >
-                <span>Convertir vía iLovePDF</span>
+                <span>Generar PDF</span>
               </button>
+              {isApiMode() && <button type="button" className="btn-secondary-outline" onClick={() => void handleRunLocalGeneration('PDF', true)} disabled={generating}>
+                Probar plantilla
+              </button>}
             </div>
 
             <div className="doc-progress-block" aria-live="polite">
@@ -839,10 +925,18 @@ export function DocumentTemplatesPage({ session }: { session: Session }) {
               </div>
             )}
 
+            {lastDocxBlob && !previewPdfUrl && (
+              <div className="modal-footer">
+                <button type="button" className="btn-primary-action" onClick={() => triggerBlobDownload(lastDocxBlob, `${lastDocCode}.docx`)}>
+                  Descargar Word
+                </button>
+              </div>
+            )}
+
             {previewPdfUrl && (
               <div className="pdf-preview-container">
                 <div className="pdf-preview-bar">
-                  <strong>Vista previa · {lastDocCode} (Generador local)</strong>
+                   <strong>Vista previa · {lastDocCode}</strong>
                   <div className="table-actions-inline">
                     {lastDocxBlob && (
                       <button

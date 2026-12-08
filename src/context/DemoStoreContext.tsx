@@ -865,23 +865,7 @@ export function DemoStoreProvider({
 
   const addTemplate = useCallback((tpl: DocumentTemplateRecord) => {
     if (isApiMode()) {
-      void apiFetch<{ data: DocumentTemplateRecord }>('/api/admin/templates', {
-        method: 'POST',
-        body: JSON.stringify({
-          code: tpl.code,
-          name: tpl.name,
-          description: tpl.description,
-          documentType: tpl.documentType,
-        }),
-      }).then((res) => {
-        if (res.data) {
-          setState((prev) => ({
-            ...prev,
-            templates: [{ ...res.data, isDemo: false }, ...prev.templates],
-          }));
-        }
-      });
-      return;
+      throw new Error('La carga de plantillas API requiere documentService.saveTemplate con el archivo DOCX.');
     }
     setState((prev) => ({
       ...prev,
